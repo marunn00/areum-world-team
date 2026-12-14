@@ -6,14 +6,57 @@
 
 [공통 PRD](./docs/PRD.md) · [기능 및 정책](./docs/PRD.md#4-기능-및-정책) · [QA 리스트](./docs/PRD.md#8-qa-리스트) · [팀 피그마][figma] · [디자인 가이드](./docs/design-guide.html) · [작업 일정][plan]
 
+## 작업 시작 프롬프트
+
+[폴더 구조](#최종-폴더-구조)에서 담당 화면을 확인한 뒤, 아래 프롬프트를 복사해 첫 줄의 두 항목만 바꿔 주세요.
+
+예시　`[담당 화면]` → `홈` · `[기능 ID와 작업 내용]` → `H1 사진으로 품목 판별`
+
+```text
+아름다운 세상 프로젝트에서 [담당 화면]의 [기능 ID와 작업 내용]을 구현해 줘.
+https://github.com/yeonz03/areum-world 저장소에서 아래 순서로 진행해 줘.
+
+1. README.md의 폴더 구조와 작업 규칙, docs/PRD.md의 해당 기능을 먼저 확인해 줘.
+2. 최신 main에서 작업 전용 브랜치를 새로 만들고, 그 브랜치에서만 작업해 줘.
+3. docs/design-guide.html을 열어 색상, 글꼴, 버튼과 아이콘 규칙을 적용해 줘.
+4. 화면 전용 파일은 proto/screens/ 아래 담당 폴더에 두고,
+   공용 이미지, 스타일, 스크립트는 각각 proto/img/, proto/css/, proto/js/를 사용해 줘.
+5. PRD의 QA 리스트로 동작을 확인해 줘. 이번 변경만 커밋하고 작업 브랜치에 푸시해 줘.
+6. 반드시 main을 대상으로 Pull Request(PR)를 열어 줘.
+   PR에 변경 내용, 확인 방법과 결과를 적고 화면이 바뀌면 캡처를 첨부해 줘.
+
+[중요] main에 직접 푸시하거나 병합하지 마. 자동 병합도 켜지 마.
+PR을 열린 상태로 두고 PR 링크를 알려 준 뒤 작업을 마쳐 줘.
+```
+
 ## 공동 작업 규칙
 
-> **화면 작업은 반드시 새 브랜치에서 시작합니다.** `main`에 직접 푸시하지 않고, Pull Request(PR)로 병합을 요청합니다.
+> **중요**　모든 작업은 새 브랜치에서 진행하고 반드시 PR을 엽니다. `main`에 직접 푸시하거나 병합하지 않습니다.
 
 1. **작업 시작**　최신 `main`에서 작업 단위로 브랜치를 만듭니다. 새 기능은 `feat/화면-기능`, 오류 수정은 `fix/화면-내용`으로 이름을 짓습니다.
 2. **파일 수정**　담당 화면 폴더에서 작업합니다. 공통 메뉴, 스타일, 데이터 형식이나 다른 팀원의 파일을 바꿀 때는 먼저 팀에 공유합니다.
 3. **커밋 전 확인**　[QA 리스트](./docs/PRD.md#8-qa-리스트)에서 담당 기능을 확인하고, 이번에 수정한 파일만 커밋합니다. `.env`, API 키, 개인정보가 담긴 사진은 올리지 않습니다.
 4. **병합 요청**　작업 브랜치를 푸시하고 [PR을 엽니다](https://github.com/yeonz03/areum-world/compare). 대상은 `main`, 비교할 브랜치는 내 작업 브랜치입니다. 변경 내용과 확인 방법을 적고, 화면을 바꿨다면 캡처를 첨부합니다.
+
+## 최종 폴더 구조
+
+```text
+areum-world/
+├── proto/
+│   ├── screens/
+│   │   ├── home/          # 홈
+│   │   ├── guide/         # 가이드
+│   │   ├── town/          # 우리 동네
+│   │   └── settings/      # 설정
+│   ├── img/               # 공용 이미지와 아이콘
+│   ├── css/               # 공통 스타일
+│   └── js/                # 공통 스크립트
+├── docs/
+│   ├── PRD.md             # 공통 PRD
+│   └── design-guide.html  # 디자인 가이드
+├── .gitignore
+└── README.md
+```
 
 ## 화면별 작업 경로
 
@@ -69,7 +112,7 @@ git commit -m "[홈] 사진 판별 화면 추가"
 git push -u origin HEAD
 ```
 
-GitHub에서 **Compare & pull request**를 누르고, `base: main`과 `compare: feat/home-camera`를 확인한 뒤 **Create pull request**를 누릅니다.
+GitHub에서 **Compare & pull request**를 누르고, `base: main`과 `compare: feat/home-camera`를 확인한 뒤 **Create pull request**를 누릅니다. **PR을 열어 둔 채 링크를 공유하고, 병합은 진행하지 않습니다.**
 
 </details>
 
