@@ -12,6 +12,8 @@
 | 갱신일 | 2026.12.14 |
 | 버전 | v0.1 · 초안 |
 
+> `[참고 자료]` [팀 피그마][figma] · [디자인 가이드 v1.0][design] · [작업 일정][plan] · [기능 투표 순위][vote]
+
 ## 1. 개요
 
 | 항목 | 내용 |
@@ -48,7 +50,7 @@
 
 ### 3.2 디자인과 표현
 
-> `[디자인 안내]` 팀 디자인 가이드를 기준으로 화면을 맞춘다. 상세 배치와 안내 문구는 화면 담당자가 정한다.
+> `[디자인 안내]` [팀 디자인 가이드][design]를 기준으로 화면을 맞춘다. 상세 배치와 안내 문구는 화면 담당자가 정한다.
 
 - **공통 외형**　크림색 도트 배경, 각진 픽셀 상자, 나눔스퀘어 네오를 쓴다. 390px 너비에서 가로로 잘리는 정보가 없어야 한다.
 - **주요 행동**　한 화면에 큰 초록 버튼은 하나만 둔다. 누르는 영역은 최소 44×44px, 글자는 최소 12px로 한다.
@@ -169,6 +171,10 @@
 | **공통** | ☐ | **메뉴 이동** | 우리 동네에서 홈으로 돌아와 다른 물건을 판별한다. | 새 물건의 품목과 수거통을 확인할 수 있다. |
 | **공통** | ☐ | **시연 자료 표시** | 미리 준비한 사진이나 판별 결과를 사용한다. | 해당 사진이나 결과 옆에 ‘시연용 예시’가 보인다. |
 
+[figma]: https://www.figma.com/design/ZBGGmAjF2Zm7IZCGisMgO5/아름다운세상_회의?node-id=7-212
+[design]: https://snufin99.slack.com/archives/C0CC0JX6HCG/p1797240174559669
+[plan]: https://docs.google.com/spreadsheets/d/1-mV5NrH5fzsXRiab32BsZFbvaN2RWxtjRw2e9Udg_-0/edit?gid=20261223#gid=20261223
+[vote]: https://docs.google.com/spreadsheets/d/1-mV5NrH5fzsXRiab32BsZFbvaN2RWxtjRw2e9Udg_-0/edit?gid=1460958267#gid=1460958267
 [standard]: https://www.data.go.kr/data/15025450/standard.do
 [district]: https://www.sdm.go.kr/civil/type/household.do
 [stats]: https://data.seoul.go.kr/dataList/DT201004O1200092020/S/2/datasetView.do
