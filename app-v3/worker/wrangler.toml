@@ -1,0 +1,31 @@
+name = "areum-world-api"
+main = "index.ts"
+compatibility_date = "2026-01-01"
+
+# 정적 앱(dist)과 API를 Worker 하나로 함께 배포한다. 배포 전 `npm run build` 필요.
+# API·에이전트 허브 경로만 Worker 코드가 먼저 받고, 나머지는 SPA로 index.html을 돌려준다.
+[assets]
+directory = "../dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/mcp", "/oauth/*", "/.well-known/oauth-*"]
+
+[vars]
+ALLOWED_ORIGINS = "https://marunn00.github.io,https://*.vercel.app,http://localhost:4174,http://127.0.0.1:4174,http://localhost:8003,http://127.0.0.1:8003"
+
+# Agent hub (MCP + OAuth + command inbox) storage. Create once:
+#   npx wrangler kv namespace create AGENT_KV
+# then paste the printed id below and uncomment.
+# [[kv_namespaces]]
+# binding = "AGENT_KV"
+# id = "<your-namespace-id>"
+
+# Optional Google OAuth secrets (set via `npx wrangler secret put GOOGLE_CLIENT_ID`):
+# GOOGLE_CLIENT_ID
+# GOOGLE_CLIENT_SECRET
+
+# Optional Naver Developers Local Search OpenAPI secrets:
+#   npx wrangler secret put NAVER_CLIENT_ID
+#   npx wrangler secret put NAVER_CLIENT_SECRET
+# NAVER_CLIENT_ID
+# NAVER_CLIENT_SECRET

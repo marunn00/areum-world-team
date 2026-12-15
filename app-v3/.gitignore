@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-desktop/
+tsconfig.tsbuildinfo
+_external_refs/
+_scaffold/
+art-src/raw/
+.env
+.env.*
+.DS_Store
+*.log
+*.areum.bak
+worker/.data/
+
