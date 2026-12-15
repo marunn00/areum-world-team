@@ -1,0 +1,24 @@
+name: 공통 PRD 변경 이력
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  prd-version:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # PR 병합 결과와 바로 앞의 main을 비교합니다.
+          fetch-depth: 2
+          persist-credentials: false
+      - name: 버전, 갱신자, 변경 이력 확인
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          PR_AUTHOR: ${{ github.event.pull_request.user.login }}
+        run: python3 .github/scripts/check_prd.py "$BASE_SHA" "$PR_AUTHOR"
