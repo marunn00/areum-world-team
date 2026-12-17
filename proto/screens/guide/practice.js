@@ -3,7 +3,7 @@
 import { createMeshViewer } from './scene-mesh.js';
 import { EXAMPLES } from './examples.js';
 import { createPractice, binChoices } from './practice-logic.js';
-import { paintSprites, sayHTML, tagHTML } from '../../js/sprites.js';
+import { paintSprites, sayHTML, tagHTML } from './sprites.js';
 import { openItem, itemUrl, openedNote } from './handoff.js';
 
 paintSprites();

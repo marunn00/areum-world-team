@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>가이드 · 아름다운 세상</title>
-  <link rel="stylesheet" href="../../css/aw-base.css">
+  <link rel="stylesheet" href="base.css">
   <link rel="stylesheet" href="guide.css">
 </head>
 <body>
@@ -23,7 +23,7 @@
 </div>
 <script type="module">
   // 홈에서 품목을 넘겨받아 들어오면(?item=…&from=home) 품목 화면 링크에 그대로 이어 준다
-  import { paintSprites } from '../../js/sprites.js';
+  import { paintSprites } from './sprites.js';
   import { EXAMPLES } from './examples.js';
   import { openItem, itemUrl, openedNote } from './handoff.js';
   paintSprites();

@@ -3,7 +3,7 @@
 import { EXAMPLES } from './examples.js';
 import { binGuide } from './bin-guide.js';
 import { openItem, itemUrl, openedNote } from './handoff.js';
-import { paintSprites, sayHTML, tagHTML, binSvg, tagColors } from '../../js/sprites.js';
+import { paintSprites, sayHTML, tagHTML, binSvg, tagColors } from './sprites.js';
 
 paintSprites();
 const $ = (id) => document.getElementById(id);

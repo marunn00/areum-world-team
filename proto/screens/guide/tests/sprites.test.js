@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 const CATEGORIES = ['플라스틱', '비닐류', '캔류', '고철', '종이', '종이팩', '유리병', '스티로폼', '일반쓰레기', '음식물']; // 앱의 분류 목록
-import { CAT_KEY, TAG_COLORS, BIN_SVG, BIN_BODY, tagColors } from '../../../js/sprites.js';
+import { CAT_KEY, TAG_COLORS, BIN_SVG, BIN_BODY, tagColors } from '../sprites.js';
 
 test('모든 분류가 디자인 가이드의 분류 키에 연결된다', () => {
   for (const c of CATEGORIES) {

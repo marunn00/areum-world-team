@@ -2,7 +2,7 @@
 // 직접 들어오면 촬영 없이 EXAMPLES를 둘러본다. 홈에서 판별 품목을 받아 여는 경로는 미구현(이 폴더의 README.md). 버리는 순서·주의점은 G3(disposal.html).
 import { createMeshViewer } from './scene-mesh.js';
 import { EXAMPLES } from './examples.js';
-import { paintSprites, sayHTML, tagHTML } from '../../js/sprites.js';
+import { paintSprites, sayHTML, tagHTML } from './sprites.js';
 import { openItem, itemUrl, openedNote } from './handoff.js';
 
 paintSprites();

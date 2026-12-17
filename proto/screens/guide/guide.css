@@ -1,4 +1,4 @@
-/* 가이드 화면(G1~G4) 전용 스타일. 공통 토큰·컴포넌트는 proto/css/aw-base.css */
+/* 가이드 화면(G1~G4) 전용 스타일. 공통 토큰·컴포넌트는 base.css */
 .style-switch { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--sp-3); padding: 2px; }
 
 /* 3D 무대: 하늘 그라데이션 */

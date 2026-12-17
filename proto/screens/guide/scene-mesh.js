@@ -6,7 +6,7 @@ import { CSS2DRenderer, CSS2DObject } from 'three/addons/renderers/CSS2DRenderer
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
-import { CAT_KEY, BIN_BODY, tagColors } from '../../js/sprites.js';
+import { CAT_KEY, BIN_BODY, tagColors } from './sprites.js';
 import { shapeKind } from './shape-kind.js';
 
 // 분류 색은 디자인 가이드의 쓰레기통 몸통색(B)을 쓴다. 수거함과 태그에만 쓴다

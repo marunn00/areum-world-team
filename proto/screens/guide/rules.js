@@ -3,7 +3,7 @@
 // 기본 지역과 알림은 설정(S1·S2) 화면의 값이라 여기서는 읽기만 한다.
 import { REGIONS } from './rules-data.js';
 import { compareZones, findZone, createGuideRegion } from './regions.js';
-import { paintSprites } from '../../js/sprites.js';
+import { paintSprites } from './sprites.js';
 
 paintSprites();
 const $ = (id) => document.getElementById(id);
