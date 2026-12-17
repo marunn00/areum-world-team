@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>3D 포장 분리 연습 · 가이드</title>
+  <link rel="stylesheet" href="../../css/aw-base.css">
+  <link rel="stylesheet" href="guide.css">
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+<div class="app">
+  <header class="top"><a class="back" href="index.html" aria-label="가이드로"><span aria-hidden="true">‹</span></a><h1>3D 포장 분리 연습</h1></header>
+  <main class="screen">
+    <div class="card pbox opened" id="opened" aria-live="polite" hidden></div>
+    <div>
+      <p class="caption">품목 고르기 <span class="demo-tag">시연용 예시</span></p>
+      <nav class="chips" id="chips" aria-label="품목"></nav>
+    </div>
+    <div class="style-switch" role="group" aria-label="3D 스타일">
+      <button class="chipbtn" type="button" data-style="real">실사</button>
+      <button class="chipbtn" type="button" data-style="toon">툰</button>
+    </div>
+    <div class="xp pbox" aria-label="진행">
+      <span class="lv" id="count"></span>
+      <span class="bar" aria-hidden="true"><i id="bar"></i></span>
+      <span id="miss"></span>
+    </div>
+    <div class="steps-now" aria-live="polite">
+      <p class="g-summary" id="step"></p>
+      <p class="next-step" id="next-step"></p>
+    </div>
+    <div class="viewer-wrap pbox"><div id="stage"></div><p class="hint">부품을 누르고, 넣을 수거함을 누르세요</p></div>
+    <div>
+      <p class="caption">수거함 고르기</p>
+      <div class="bins" id="bins" role="group" aria-label="수거함"></div>
+    </div>
+    <ul class="checklist" id="parts" aria-label="뗄 부품"></ul>
+    <div class="card pbox" id="feedback" aria-live="polite"></div>
+    <div class="actions" id="end" hidden>
+      <button class="btn-big" type="button" id="next">다음 품목</button>
+      <button class="ok" type="button" id="again">다시 하기</button>
+    </div>
+    <p class="caption">연습은 실제 배출 기록이 아니라서 배출 횟수와 배출도감에는 들어가지 않아요.</p>
+    <a class="linkbtn" id="to-book" href="catalog.html">입체 도감에서 보기</a>
+  </main>
+</div>
+  <script type="module" src="practice.js"></script>
+</body>
+</html>

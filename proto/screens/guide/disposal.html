@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>수거통과 배출 방법 · 가이드</title>
+  <link rel="stylesheet" href="../../css/aw-base.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<div class="app">
+  <header class="top"><a class="back" href="index.html" aria-label="가이드로"><span aria-hidden="true">‹</span></a><h1>수거통과 배출 방법</h1></header>
+  <main class="screen">
+    <div class="card pbox opened" id="opened" aria-live="polite" hidden></div>
+    <div>
+      <p class="caption">품목 고르기 <span class="demo-tag">시연용 예시</span></p>
+      <nav class="chips" id="chips" aria-label="품목"></nav>
+    </div>
+    <div>
+      <p class="caption">부품 고르기</p>
+      <div class="chips" id="parts" role="group" aria-label="부품"></div>
+    </div>
+
+    <section aria-labelledby="h-bins">
+      <h2 class="sec" id="h-bins">여기에 버려요</h2>
+      <div class="bin-cards" id="bins"></div>
+    </section>
+
+    <section class="card pbox" aria-labelledby="h-steps">
+      <h2 class="sec" id="h-steps">분리 순서</h2>
+      <ol class="steps" id="steps"></ol>
+    </section>
+
+    <section class="card pbox" aria-labelledby="h-caution">
+      <h2 class="sec" id="h-caution">주의할 점</h2>
+      <div id="cautions"></div>
+    </section>
+
+    <a class="btn-big" id="to-practice" href="practice.html">이 품목 분리 연습하기</a>
+    <div class="row">
+      <a class="linkbtn" id="to-book" href="catalog.html">입체 도감</a>
+      <a class="linkbtn" href="rules.html">우리 동네 배출 규칙</a>
+    </div>
+  </main>
+</div>
+  <script type="module" src="disposal.js"></script>
+</body>
+</html>

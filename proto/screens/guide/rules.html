@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>공식 규칙과 기준일 · 가이드</title>
+  <link rel="stylesheet" href="../../css/aw-base.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<div class="app">
+  <header class="top"><a class="back" href="index.html" aria-label="가이드로"><span aria-hidden="true">‹</span></a><h1>공식 규칙과 기준일</h1></header>
+  <main class="screen">
+    <p class="note" role="note"><b>시연용 예시</b> 지금 보이는 지역과 규칙은 시연을 위한 가상의 값이고, 실제 지자체 규칙이 아니에요.</p>
+
+    <section class="card pbox" aria-labelledby="h-base">
+      <h2 class="sec" id="h-base">기준 지역</h2>
+      <div id="base-home"></div>
+      <div id="base-pick">
+        <label class="field"><span>지역</span><select id="base-region"></select></label>
+        <label class="field" id="base-zone-wrap"><span>관리구역</span><select id="base-zone"></select></label>
+      </div>
+    </section>
+
+    <section class="card pbox" aria-labelledby="h-compare">
+      <h2 class="sec" id="h-compare">다른 지역과 비교</h2>
+      <label class="field"><span>비교할 지역</span><select id="cmp-region"></select></label>
+      <label class="field" id="cmp-zone-wrap"><span>관리구역</span><select id="cmp-zone"></select></label>
+      <p class="caption">다른 지역을 봐도 설정에 저장한 기본 지역과 배출 알림은 바뀌지 않아요.</p>
+    </section>
+
+    <p class="note" id="nodata" role="status" hidden></p>
+    <div id="rules" class="rules"></div>
+
+    <section class="card pbox" aria-labelledby="h-src" id="src-box">
+      <h2 class="sec" id="h-src">출처와 자료 기준일</h2>
+      <dl class="src" id="sources"></dl>
+    </section>
+
+    <div class="row">
+      <a class="linkbtn" href="disposal.html">배출 방법 보기</a>
+      <a class="linkbtn" href="index.html">가이드 처음으로</a>
+    </div>
+  </main>
+</div>
+  <script type="module" src="rules.js"></script>
+</body>
+</html>
