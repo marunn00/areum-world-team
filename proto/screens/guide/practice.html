@@ -15,7 +15,7 @@
 </head>
 <body>
 <div class="app">
-  <header class="top"><a class="back" href="index.html" aria-label="가이드로"><span aria-hidden="true">‹</span></a><h1>3D 포장 분리 연습</h1></header>
+  <header class="top"><a class="back" href="index.html" aria-label="가이드로"><span class="ico" data-ico="back" data-scale="3"></span></a><h1>3D 포장 분리 연습</h1></header>
   <main class="screen">
     <div class="card pbox opened" id="opened" aria-live="polite" hidden></div>
     <div>
@@ -26,15 +26,12 @@
       <button class="chipbtn" type="button" data-style="real">실사</button>
       <button class="chipbtn" type="button" data-style="toon">툰</button>
     </div>
-    <div class="xp pbox" aria-label="진행">
-      <span class="lv" id="count"></span>
-      <span class="bar" aria-hidden="true"><i id="bar"></i></span>
-      <span id="miss"></span>
+    <!-- 단계 칩: [1단계 뚜껑] [2단계 라벨] [3단계 몸통] -->
+    <div class="stepbox pbox" aria-label="분리 단계">
+      <ol class="stepchips" id="stepchips"></ol>
+      <span class="miss" id="miss"></span>
     </div>
-    <div class="steps-now" aria-live="polite">
-      <p class="g-summary" id="step"></p>
-      <p class="next-step" id="next-step"></p>
-    </div>
+    <p class="g-summary" id="step" aria-live="polite"></p>
     <div class="viewer-wrap pbox"><div id="stage"></div><p class="hint">부품을 누르고, 넣을 수거함을 누르세요</p></div>
     <div>
       <p class="caption">수거함 고르기</p>
@@ -49,6 +46,12 @@
     <p class="caption">연습은 실제 배출 기록이 아니라서 배출 횟수와 배출도감에는 들어가지 않아요.</p>
     <a class="linkbtn" id="to-book" href="catalog.html">입체 도감에서 보기</a>
   </main>
+  <nav class="tabbar" aria-label="메뉴">
+    <a href="../home/"><span class="ico" data-ico="cam"></span>판별</a>
+    <a href="index.html" class="on" aria-current="page"><span class="ico" data-ico="book"></span>가이드</a>
+    <a href="../town/"><span class="ico" data-ico="house"></span>우리 동네</a>
+    <a href="../settings/"><span class="ico" data-ico="person"></span>내 정보</a>
+  </nav>
 </div>
   <script type="module" src="practice.js"></script>
 </body>

@@ -2,8 +2,9 @@
 // 규칙은 practice-logic.js, 3D는 scene-mesh.js, 품목은 examples.js.
 import { createMeshViewer } from './scene-mesh.js';
 import { EXAMPLES } from './examples.js';
-import { createPractice, binChoices } from './practice-logic.js';
+import { createPractice, binChoices, stepList, wrongReason } from './practice-logic.js';
 import { paintSprites, sayHTML, tagHTML } from './sprites.js';
+import { icoHTML } from './icons.js';
 import { openItem, itemUrl, openedNote } from './handoff.js';
 
 paintSprites();
@@ -11,7 +12,6 @@ const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 // 받침 있으면 a, 없으면 b (은/는, 을/를, 으로/로)
 const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 ? a : b; };
-const ro = (w) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 && c % 28 !== 8 ? '으로' : '로'; };
 
 const viewers = {};
 let style = ['real', 'toon'].includes(localStorage.getItem('style3d')) ? localStorage.getItem('style3d') : 'real';
@@ -61,25 +61,21 @@ function start(i) {
 }
 
 function render() {
-  const { done, total } = game.progress();
-  $('count').textContent = `${done}/${total}`;
-  $('bar').style.width = `${(done / total) * 100}%`;
   $('miss').textContent = `다시 고른 횟수 ${game.mistakes()}`;
+  const STATE = { done: '완료', now: '지금 할 단계', next: '다음 단계', todo: '' };
+  $('stepchips').innerHTML = stepList(current.parts, game, picked).map((s, i) => `
+    <li class="stepchip ${s.state}" ${s.state === 'now' ? 'aria-current="step"' : ''}>
+      <span class="st">${i + 1}단계</span>${s.state === 'done' ? icoHTML('check') : ''}<span class="nm">${esc(s.name)}</span>${STATE[s.state] ? `<span class="sr-only"> (${STATE[s.state]})</span>` : ''}${s.isBody ? '<span class="sr-only"> (마지막 단계)</span>' : ''}
+    </li>`).join(`<li class="arrow" aria-hidden="true">${icoHTML('next')}</li>`);
   const part = current.parts.find((p) => p.id === picked);
   const next = game.next();
   $('step').textContent = game.finished() ? '다 분리했어요!'
     : part ? `${part.name}${josa(part.name, '을', '를')} 어느 통에 넣을까요?`
     : next.role === 'body' ? `이제 ${next.name}${josa(next.name, '을', '를')} 버릴 차례예요. ${next.name}${josa(next.name, '을', '를')} 눌러 고르세요.`
     : `${next.name}부터 떼 볼까요? 부품을 눌러 고르세요.`;
-  // 지금 할 동작 다음 단계 (G2: 지금 할 동작과 다음 단계를 함께 안내)
-  const after = part && part.id !== next?.id ? next : game.upcoming();
-  const isBody = (p) => p?.role === 'body';
-  $('next-step').innerHTML = game.finished() ? ''
-    : after ? `<span class="lv">다음</span> ${esc(after.name)} ${isBody(after) ? '버리기 (마지막 단계)' : '떼기'}`
-    : '<span class="lv">다음</span> 없음. 이번이 마지막 단계예요.';
   $('parts').innerHTML = current.parts.map((p) => `
     <li><button class="check ${game.isDone(p.id) ? 'done' : ''}" type="button" data-id="${esc(p.id)}" aria-pressed="${p.id === picked}" ${game.isDone(p.id) ? 'disabled' : ''}>
-      <span class="box" aria-hidden="true">${game.isDone(p.id) ? '✓' : ''}</span>
+      <span class="box" aria-hidden="true">${game.isDone(p.id) ? icoHTML('check') : ''}</span>
       <span class="name">${esc(p.name)}</span>
       ${game.isDone(p.id) ? tagHTML(p.category, esc) : '<span class="caption">?</span>'}
     </button></li>`).join('');
@@ -102,12 +98,12 @@ async function drop(cat) {
   if (!r.ok) { // 틀린 통: 그 통 친구가 알려 주고, 화면 글자로도 정답을 보여 준다
     viewer.shake(part.id);
     feedback(`${sayHTML(cat, `${part.name}${josa(part.name, '은', '는')} 내 담당이 아니야. ${r.answer} 통으로 가 줘!`, esc)}
-      <p><b>${esc(part.name)}${josa(part.name, '은', '는')} ${esc(r.answer)}${ro(r.answer)} 버리면 돼요.</b> ${esc(part.howTo)}</p>`);
+      <p class="why"><b>${esc(wrongReason(part, cat))}</b></p>`);
     render();
     return;
   }
   picked = null;
-  feedback(`${part.quip ? sayHTML(cat, part.quip, esc) : ''}<p><b>맞아요!</b> ${esc(part.name)} → ${esc(cat)}. ${esc(part.howTo)}</p>`);
+  feedback(`${part.quip ? sayHTML(cat, part.quip, esc) : ''}<p><b>맞아요!</b> ${esc(part.name)}${josa(part.name, '은', '는')} ${esc(cat)} 통이에요. ${esc(part.howTo)}</p>`);
   render();
   await viewer.separate(part.id);
   if (game.finished()) {

@@ -1,3 +1,4 @@
+import { paintIcons } from './icons.js';
 // 디자인 가이드 '아름다운 세상' v1.0의 도트 그림(지구 마스코트, 카메라 아이콘, 쓰레기통 친구)과 분류 색
 // 그림은 가이드 파일에서 그대로 옮겼다. 새 그림을 그리지 않는다.
 
@@ -89,10 +90,13 @@ export const tagColors = (cat) => { const [bg, fg] = TAG_COLORS[keyOf(cat)]; ret
 export const binSvg = (cat) => BIN_SVG[keyOf(cat)];
 export const binBody = (cat) => BIN_BODY[keyOf(cat)];
 
-// data-sprite="logo|cam" 자리에 그림을 넣는다
+export const binSvgKey = (key) => BIN_SVG[key];
+
+// data-sprite="logo|cam" 자리에 그림을, data-ico="이름" 자리에 도트 아이콘을 넣는다
 export function paintSprites(root = document) {
   const map = { logo: LOGO_SVG, cam: CAM_SVG };
   root.querySelectorAll('[data-sprite]').forEach((el) => { el.innerHTML = map[el.dataset.sprite] ?? ''; });
+  paintIcons(root);
 }
 
 // 분류 태그: 쓰레기통 친구 + 분류 이름 (cat은 이미 정해진 분류 이름이지만 그래도 이스케이프해서 넣는다)

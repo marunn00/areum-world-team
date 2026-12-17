@@ -4,12 +4,35 @@ import { EXAMPLES } from './examples.js';
 import { binGuide } from './bin-guide.js';
 import { openItem, itemUrl, openedNote } from './handoff.js';
 import { paintSprites, sayHTML, tagHTML, binSvg, tagColors } from './sprites.js';
+import { REGIONS } from './rules-data.js';
+import { findZone, createGuideRegion } from './regions.js';
+import { binPlan } from './schedule.js';
 
 paintSprites();
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 let index = 0, partId = null;
+const josa = (w, a, b) => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c <= 11171 && c % 28 ? a : b; };
+
+// 기준 지역: 설정의 기본 지역, 없으면 G4에서 직접 고른 지역 (읽기만 한다)
+const where = findZone(REGIONS, createGuideRegion(localStorage, REGIONS).base());
+const regionName = (f) => `${f.region.name}${f.region.zones.length > 1 ? ` ${f.zone.name}` : ''}`; // 구 전체가 같으면 구 이름만
+const whenText = (p) => p.anytime ? '지금 바로'
+  : `${p.offset === 0 ? '오늘' : p.offset === 1 ? `내일(${p.day})` : `${p.day}요일`} ${p.from}부터`;
+
+function todayLine(plan) {
+  const known = plan.filter((p) => p.kind);
+  if (!known.length) return '';
+  const today = known.filter((p) => p.offset === 0);
+  if (today.length === known.length) return '오늘 모두 내놓을 수 있어요.';
+  if (!today.length) {
+    const soon = known.reduce((a, b) => (b.offset < a.offset ? b : a));
+    return `오늘은 내놓는 날이 아니에요. 가장 빠른 날은 ${whenText(soon)}예요.`;
+  }
+  const names = today.map((p) => p.category).join('·');
+  return `오늘은 ${names}만 내놓을 수 있어요.`;
+}
 
 function render() {
   const item = EXAMPLES[index];
@@ -21,16 +44,33 @@ function render() {
   $('parts').innerHTML = [`<button class="chipbtn" type="button" data-part="" aria-pressed="${!partId}">품목 전체</button>`,
     ...item.parts.map((p) => `<button class="chipbtn" type="button" data-part="${esc(p.id)}" aria-pressed="${p.id === partId}">${esc(p.name)}</button>`)].join('');
 
-  // 1) 수거통 먼저: 그 통에 들어가는 부품 이름과 함께
-  $('bins').innerHTML = g.bins.map((cat, i) => {
-    const { bg, fg } = tagColors(cat);
-    const names = g.steps.filter((s) => s.category === cat).map((s) => s.name).join(' · ');
-    return `<div class="bin-card pbox ${i === 0 ? 'main' : ''}">
-      <span class="spr" aria-hidden="true">${binSvg(cat)}</span>
-      <span class="bin-name" style="background:${bg};color:${fg}">${esc(cat)}</span>
-      <span class="bin-what">${esc(names)}</span>
-    </div>`;
+  // 1) 결론 카드: 어디에 + 언제
+  const subject = g.part ? g.part.name : item.item;
+  $('answer-h').textContent = g.bins.length === 1
+    ? `${subject}${josa(subject, '은', '는')} ${g.bins[0]}에 버려요`
+    : `${subject}${josa(subject, '은', '는')} ${g.bins.length}곳에 나눠 버려요`;
+  const plan = where ? binPlan(where.zone, g.bins, new Date()) : g.bins.map((category) => ({ category }));
+  $('answer-today').textContent = where ? todayLine(plan) : '';
+  $('answer-today').hidden = !where;
+  $('answer-today').classList.toggle('wait', !!where && !plan.some((p) => p.kind && p.offset === 0));
+  $('bins').innerHTML = plan.map((p) => {
+    const { bg, fg } = tagColors(p.category);
+    const names = g.steps.filter((s) => s.category === p.category).map((s) => s.name).join(' · ');
+    const when = !where ? '' : p.kind
+      ? `<span class="when ${p.offset === 0 ? 'now' : ''}">${esc(whenText(p))}</span>`
+      : '<span class="when">요일 정보 없음</span>';
+    return `<li class="answer-bin">
+      <span class="spr" aria-hidden="true">${binSvg(p.category)}</span>
+      <span class="answer-bin-txt">
+        <span class="bin-name" style="background:${bg};color:${fg}">${esc(p.category)}</span>
+        <span class="bin-what">${esc(names)}</span>
+      </span>
+      ${when}
+    </li>`;
   }).join('');
+  $('answer-region').innerHTML = where
+    ? `<span>${esc(regionName(where))} 기준${where.region.sample ? ' <span class="demo-tag">시연용 예시</span>' : ''}</span><a class="linkbtn" href="rules.html">지역 규칙 보기</a>`
+    : '<span>우리 동네를 고르면 언제 내놓을 수 있는지도 알려 줘요.</span><a class="linkbtn" href="rules.html">지역 고르기</a>';
 
   // 2) 분리 순서 (몸통은 마지막)
   $('steps').innerHTML = g.steps.map((s, i) => `

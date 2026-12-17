@@ -1,9 +1,10 @@
 // [G4] 지자체별 분리수거 규칙 데이터.
-// ⚠ 지금 들어 있는 지역은 모두 화면 시연을 위한 **시연용 예시**다 (가상의 지역 이름, sample: true).
-//    실제 지자체 규칙이 아니므로 안내에 그대로 쓰면 안 된다.
-// 실제 자료로 바꿀 때 (PRD 6.1): 행정안전부 전국생활쓰레기배출정보표준데이터나 구청 공식 안내를 확인해
-//   같은 형식으로 채우고, source(이름·주소)와 asOf(자료 기준일, YYYY-MM-DD)를 적은 뒤 sample을 뺀다.
-// 구 안에 배출 규칙이 여러 개면 zones에 관리구역(동·권역)을 나눠 넣는다. 자료가 없는 지역은 zones: [].
+// 화면에 보이는 지역(REGIONS)은 서울 25개 자치구의 실제 구청 안내다 (seoul-data.js).
+// SAMPLE_REGIONS는 가상의 지역으로 만든 **시연용 예시**라 테스트에서만 쓴다 (sample: true).
+// 규칙 형식: rules[종류] = { place, days, time, exceptions }. 구청 안내에 없는 종류는 null.
+// 구 안에 배출 규칙이 여러 개면 zones에 관리구역(동)을 나눠 넣는다. 자료가 없는 지역은 zones: [].
+import { SEOUL } from './seoul-data.js';
+
 export const KINDS = [
   { id: 'recycle', name: '재활용품', note: '플라스틱·캔·유리병·종이 등' },
   { id: 'pet', name: '투명 페트병', note: '라벨 뗀 무색 페트병' },
@@ -15,7 +16,7 @@ export const KINDS = [
 const R = (place, days, time, exceptions = []) => ({ place, days, time, exceptions });
 const SAMPLE_SRC = { name: '시연용 예시 — 실제 지자체 공지가 아님', url: null };
 
-export const REGIONS = [
+export const SAMPLE_REGIONS = [
   {
     id: 'garam', name: '가람구', sample: true, source: SAMPLE_SRC, asOf: '2026-12-01',
     zones: [
@@ -70,3 +71,6 @@ export const REGIONS = [
   // 자료 누락 시연용: 고르면 "이 지역의 분리수거 정보를 확인할 수 없어요" 안내
   { id: 'raon', name: '라온구', sample: true, source: SAMPLE_SRC, asOf: null, zones: [] },
 ];
+
+// 지역 고르기 목록은 가나다순
+export const REGIONS = [...SEOUL].sort((a, b) => a.name.localeCompare(b.name, 'ko'));
