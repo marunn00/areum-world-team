@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>우리 동네 배출 규칙 비교 · 아름다운 세상</title><link rel="stylesheet" href="style.css"><script src="app.js" defer></script></head>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>우리 동네 배출 규칙 비교 · 아름다운 세상</title><link rel="stylesheet" href="style.css"><script type="module" src="app.js"></script></head>
 <body><div class="app"><header><span class="mark" aria-hidden="true">✦</span><strong>아름다운 세상</strong><span class="header-label">가이드</span></header><main>
 <p class="eyebrow">분리배출 가이드</p><h1>우리 동네 규칙 비교</h1><p class="intro">같은 물건도 지역에 따라 배출 요일이 달라요. 두 지역의 안내를 비교해 보세요.</p>
-<section class="notice"><strong>현재 확인된 지역</strong><p>강남구와 서초구 일부 지역의 <b>재활용품</b> 안내를 비교할 수 있어요. 다른 지역과 품목은 구청 안내를 확인해 주세요.</p></section>
-<section class="chooser box" aria-labelledby="select-title"><h2 id="select-title">어느 동네를 비교할까요?</h2><p class="caption">비교 지역을 바꿔도 저장된 기본 지역과 알림 설정은 바뀌지 않아요.</p><div class="fields"><label>기준 지역<select id="first"></select></label><label>비교 지역<select id="second"></select></label></div></section>
-<section aria-labelledby="result-title"><div class="result-head"><div><p class="eyebrow">재활용품 배출 안내</p><h2 id="result-title">두 동네 나란히 보기</h2></div></div><p class="caption">단독주택·빌라 등 일반주택 안내를 기준으로 해요.</p><div id="results" aria-live="polite"></div></section>
+<section class="notice"><strong>서울 25개 구 배출 규칙</strong><p>지역 자료는 구청 안내를 바탕으로 정리한 내용이에요. 자료 확인일을 살펴보고 최신 안내도 확인해 주세요.</p></section>
+<section class="chooser box" aria-labelledby="select-title"><h2 id="select-title">어느 동네를 비교할까요?</h2><p class="caption">비교 지역을 바꿔도 저장된 기본 지역과 알림 설정은 바뀌지 않아요.</p><div class="fields"><label>기준 지역<select id="first"></select></label><label id="first-zone-wrap" hidden>기준 지역 관리구역<select id="first-zone"></select></label><label>비교 지역<select id="second"></select></label><label id="second-zone-wrap" hidden>비교 지역 관리구역<select id="second-zone"></select></label></div></section>
+<section aria-labelledby="result-title"><div class="result-head"><div><p class="eyebrow">종류별 배출 안내</p><h2 id="result-title">두 동네 나란히 보기</h2></div></div><p class="caption">단독주택·빌라 등 일반주택 안내를 기준으로 해요.</p><div id="results" aria-live="polite"></div></section>
 <section class="notice"><strong>내 건물의 수거 규칙도 확인해 주세요</strong><p>아파트와 큰 건물은 단지 또는 계약 업체의 일정이 따로 있을 수 있어요. 공휴일과 실제 배출 가능 여부는 최신 구청 공지를 확인해 주세요.</p></section>
 </main><footer>아름다운 세상 · 분리배출 가이드</footer></div></body></html>

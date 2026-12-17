@@ -1,19 +1,22 @@
-'use strict';
-// These are separately reviewed examples, not a live municipal API.
-const areas = [
- {id:'gangnam', name:'강남구 · 일반주택', source:'강남구 자원순환 종합포털', url:'https://clean.gangnam.go.kr/use/boar/USEBOAR01020000.do?boardId=39', published:'2025.01.07', checked:'2026.12.17', rules:[
-  {name:'투명 페트병·비닐',days:'목요일',time:'20:00 ~ 다음 날 05:00',place:'집 앞',note:'백색 그물망 또는 투명·반투명 봉투에 담아 배출해요.'},
-  {name:'그 외 재활용품',days:'일·월·화·수·금',time:'20:00 ~ 다음 날 05:00',place:'집 앞',note:'녹색 그물망에 담아 배출해요.'}]},
- {id:'seocho24', name:'서초구 · 서초2·4동', source:'서초구청 재활용분리배출요령',url:'https://www.seocho.go.kr/site/seocho/04/10408030301002015070706.jsp',published:'페이지 최종 수정 2026.06.30',checked:'2026.12.17',rules:[
-  {name:'투명 페트병·비닐',days:'목요일',time:'18:00 ~ 다음 날 01:00',place:'내 집·점포 앞',note:'공휴일 전날과 토요일은 배출하지 않아요. 가로변 건물·점포·상가는 22:00부터 배출해요.'},
-  {name:'그 외 재활용품',days:'일·화요일',time:'18:00 ~ 다음 날 01:00',place:'내 집·점포 앞',note:'공휴일 전날과 토요일은 배출하지 않아요. 가로변 건물·점포·상가는 22:00부터 배출해요.'}]},
- {id:'seocho1', name:'서초구 · 서초1동', source:'서초구청 재활용분리배출요령',url:'https://www.seocho.go.kr/site/seocho/04/10408030301002015070706.jsp',published:'페이지 최종 수정 2026.06.30',checked:'2026.12.17',rules:[
-  {name:'투명 페트병·비닐',days:'금요일',time:'18:00 ~ 다음 날 01:00',place:'내 집·점포 앞',note:'공휴일 전날과 토요일은 배출하지 않아요. 가로변 건물·점포·상가는 22:00부터 배출해요.'},
-  {name:'그 외 재활용품',days:'월·수요일',time:'18:00 ~ 다음 날 01:00',place:'내 집·점포 앞',note:'공휴일 전날과 토요일은 배출하지 않아요. 가로변 건물·점포·상가는 22:00부터 배출해요.'}]},
-];
-const byId=id=>areas.find(a=>a.id===id); const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const first=document.getElementById('first'), second=document.getElementById('second'), results=document.getElementById('results');
-const options='<option value="">지역을 골라 주세요</option>'+areas.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');first.innerHTML=second.innerHTML=options;
-function card(area,label){if(!area)return `<div class="box unknown">${label}을 선택해 주세요.</div>`;return `<article class="box region"><span class="type">${label}</span><h3>${esc(area.name)}</h3>${area.rules.map(r=>`<section class="rule"><h4>${esc(r.name)}</h4><p><b>요일</b> ${esc(r.days)}<br><b>시간</b> ${esc(r.time)}<br><b>장소</b> ${esc(r.place)}</p><p>${esc(r.note)}</p></section>`).join('')}<div class="meta"><a href="${esc(area.url)}" target="_blank" rel="noopener noreferrer">${esc(area.source)} 안내 보기</a><p>자료: ${esc(area.published)}<br>확인일: ${esc(area.checked)}</p></div></article>`;}
-function render(){results.innerHTML=card(byId(first.value),'기준 지역')+card(byId(second.value),'비교 지역');}
-first.addEventListener('change',render);second.addEventListener('change',render);render();
+import { SEOUL } from './seoul-data.js';
+
+// PR #6의 정적 지역 자료를 사용한다. 개인 설정에는 쓰지 않는다.
+const areas = [...SEOUL].sort((a,b)=>a.name.localeCompare(b.name,'ko'));
+const kinds = [['recycle','재활용품'],['pet','투명 페트병'],['vinyl','비닐류'],['general','일반쓰레기'],['food','음식물']];
+const $ = id => document.getElementById(id);
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const selectOptions = '<option value="">지역을 골라 주세요</option>'+areas.map(a=>`<option value="${esc(a.id)}">${esc(a.name)}</option>`).join('');
+$('first').innerHTML=$('second').innerHTML=selectOptions;
+function chosen(side){const region=areas.find(a=>a.id===$(side).value);if(!region)return null;const zone=region.zones.length===1?region.zones[0]:region.zones.find(z=>z.id===$(side+'-zone').value);return {region,zone};}
+function zoneOptions(side){const region=areas.find(a=>a.id===$(side).value);const wrap=$(side+'-zone-wrap');wrap.hidden=!region || region.zones.length<2;$(side+'-zone').innerHTML='<option value="">관리구역을 골라 주세요</option>'+(region?.zones??[]).map(z=>`<option value="${esc(z.id)}">${esc(z.name)}</option>`).join('');}
+function card(selection,label){
+ if(!selection)return `<div class="box unknown">${label}을 선택해 주세요.</div>`;
+ const {region,zone}=selection;
+ if(!zone)return `<div class="box unknown">${esc(region.name)} ${region.zones.length?'관리구역을 골라 주세요.':'자료가 없어요. 구청 안내를 확인해 주세요.'}</div>`;
+ const rules=kinds.map(([id,name])=>{const r=zone.rules[id];return `<section class="rule"><h4>${esc(name)}</h4>${r?`<p><b>요일</b> ${esc(r.days)}<br><b>시간</b> ${esc(r.time)}<br><b>장소</b> ${esc(r.place)}</p><p>${r.exceptions.length?esc(r.exceptions.join(' · ')):'별도 예외 안내 없음'}</p>`:'<p>확인된 안내가 없어요.</p>'}</section>`}).join('');
+ const name=region.name+(region.zones.length>1?' · '+zone.name:'');
+ return `<article class="box region"><span class="type">${label}</span><h3>${esc(name)}</h3>${rules}<div class="meta"><a href="${esc(region.source.url)}" target="_blank" rel="noopener noreferrer">${esc(region.source.name)} 보기</a><p>확인일: ${esc(region.asOf||'확인되지 않음')}</p></div></article>`;
+}
+function render(){$('results').innerHTML=card(chosen('first'),'기준 지역')+card(chosen('second'),'비교 지역');}
+for(const side of ['first','second']){$(side).addEventListener('change',()=>{zoneOptions(side);render();});$(side+'-zone').addEventListener('change',render);}
+render();
