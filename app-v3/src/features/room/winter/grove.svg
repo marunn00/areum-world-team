@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 400 250">
+  <defs>
+    <linearGradient id="fog" x2="0" y2="1"><stop stop-color="#e4f2fb"/><stop offset="1" stop-color="#e4f2fb" stop-opacity="0"/></linearGradient>
+    <g id="fir">
+      <path stroke="#705342" stroke-width="6" d="M0 50v22"/>
+      <path fill="#4b8883" d="M-24 54Q-19 68 0 60Q19 68 24 54L0 7Z"/>
+      <path fill="#fff" d="M0 5Q-8 33-24 51Q-26 61-11 54Q0 61 12 54Q26 62 24 51Z"/>
+      <path fill="#4b8883" d="M0 4L-18 35Q-18 44 0 40Q18 44 18 35Z"/>
+      <path fill="#e4f2fb" d="M-18 32Q-26 42-9 37Q0 43 10 37Q26 42 18 32L0 0Z"/>
+      <path fill="#fff" d="M-13 20Q0 -13 5 4L15 20Q10 28 0 23Q-18 31-13 20"/>
+    </g>
+  </defs>
+  <path fill="#d5e8f5" d="M0 110Q35 29 91 86Q145 34 198 91Q290 25 400 96V180H0Z"/>
+  <path fill="url(#fog)" d="M0 104Q155 73 198 100Q319 68 400 97V250H0Z"/>
+  <g transform="translate(0 60)">
+    <use xlink:href="#fir" transform="translate(63 9) scale(.6)"/>
+    <use xlink:href="#fir" transform="translate(104 12) scale(.5)"/>
+    <use xlink:href="#fir" transform="translate(30)"/>
+    <use xlink:href="#fir" transform="translate(253 15) scale(.5)"/>
+    <use xlink:href="#fir" transform="translate(355 7) scale(.7)"/>
+    <path fill="#ac6036" d="M273 48V27L306 6L339 27V48Z"/>
+    <path stroke="#fff" stroke-linecap="round" stroke-width="9" fill="none" d="M269 29L306 5L343 29"/>
+    <path stroke="#ffe59b" stroke-width="10" d="M291 30V42M321 30V42"/>
+    <use xlink:href="#fir" transform="translate(378 1)"/>
+  </g>
+</svg>

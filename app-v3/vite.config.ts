@@ -34,6 +34,7 @@ function autoLocalBackendPlugin(): Plugin {
 }
 
 export default defineConfig({
+  assetsInclude: ["**/*.glb"],
   base: "./",
   resolve: {
     alias: {
@@ -69,7 +70,7 @@ export default defineConfig({
         inlineWorkboxRuntime: true,
         clientsClaim: true,
         skipWaiting: true,
-        globPatterns: ["**/*.{js,css,html,woff2,png,svg,webp,json}"],
+        globPatterns: ["**/*.{js,css,html,woff2,png,svg,webp,json,glb}"],
         // 4MB+1.5MB 추천 데이터는 첫 검색 때 받아 아래 런타임 캐시에 넣는다(첫 방문 모바일 대역폭 절약).
         // 품목 일러스트와 3D 엔진, 보조 폰트는 해당 화면을 처음 열 때 받아 런타임 캐시에 넣는다.
         globIgnores: [

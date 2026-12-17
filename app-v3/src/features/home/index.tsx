@@ -87,6 +87,8 @@ const HomeTab: React.FC = () => {
   const [contamination, setContamination] = useState(false);
   const [selectedBin, setSelectedBin] = useState<CategoryId | null>(null);
   const [gulpingBin, setGulpingBin] = useState<CategoryId | null>(null);
+  const [savingScan, setSavingScan] = useState<string | null>(null);
+  const submittedScan = useRef<string | null>(null);
   const [ecoPop, setEcoPop] = useState<{ id: number; text: string } | null>(null);
   const [bubbleText, setBubbleText] = useState("안녕! 헷갈리는 물건을 찍거나 물어봐! 맞는 통이랑 우리 동네 규칙까지 알려 줄게.");
   const [typedBubble, setTypedBubble] = useState("");
@@ -481,9 +483,20 @@ const HomeTab: React.FC = () => {
   }
 
   async function completeDisposal(scan: MaterializedScan) {
+    if (submittedScan.current === scan.id || scan.status === "confirmed") return;
+    submittedScan.current = scan.id;
+    setSavingScan(scan.id);
     const cat = scan.finalCategory ?? scan.predictedCategory ?? "general";
     const binKey = BIN_OF[cat] ?? "general";
-    await appendEvent("LABEL_CONFIRMED", { scanId: scan.id, category: cat });
+    try {
+      await appendEvent("LABEL_CONFIRMED", { scanId: scan.id, category: cat });
+    } catch {
+      showToast("기록하지 못했어요. 다시 시도해 주세요.");
+      submittedScan.current = null;
+      return;
+    } finally {
+      setSavingScan(null);
+    }
     setSelectedBin(binKey);
     const hitstopMs = Math.round((FEEL_CONSTANTS.HITSTOP_FRAMES / 60) * 1000);
     window.setTimeout(() => {
@@ -1249,8 +1262,9 @@ const HomeTab: React.FC = () => {
                 className="btn pri"
                 style={{ width: "100%", minHeight: 46, fontSize: 15, fontWeight: 700 }}
                 onClick={() => void completeDisposal(activeScan)}
+                disabled={savingScan !== null}
               >
-                배출했어요 (+마을 성장)
+                {savingScan === activeScan.id ? "기록하고 있어요…" : "배출했어요 (+마을 성장)"}
               </motion.button>
             )}
           </div>

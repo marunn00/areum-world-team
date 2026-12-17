@@ -27,6 +27,7 @@ import {
   type WeatherData,
   type WeatherMode,
 } from "@/domain/liveWorld";
+import { formatLocateAccuracy, formatLocationLabel, isCoarseFix } from "@/domain/locateUser";
 import type { CategoryId, UserPrefs } from "@/domain/schemas";
 import type { VillageGrowthState } from "@/domain/villageGrowth";
 import { clampTownLevel, type TownLevel8 } from "@/domain/villageShowcase";
@@ -44,7 +45,8 @@ const VillagePixelGameStage = lazy3D(
   420,
 );
 
-type StageMode = "3d" | "pixel";
+const WinterVillage = lazy3D(() => import("./winter/WinterVillage").then(m => m.WinterVillage));
+type StageMode = "winter" | "3d" | "pixel";
 type ActiveSheet = "location" | "jigu" | "decor" | "agent" | "bins" | "book" | "quiz" | null;
 
 const DECOR_GROUPS: Array<{ type: DecorItem["type"]; label: string }> = [
@@ -114,12 +116,10 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
   const setLocation = useLiveWorldStore((s) => s.setLocation);
   const detectLocation = useLiveWorldStore((s) => s.detectLocation);
   const refreshWeather = useLiveWorldStore((s) => s.refreshWeather);
+  const coarsePlace = isCoarseFix(location?.accuracyMeters, location?.locateSource);
 
-  const [mode, setMode] = useState<StageMode>("3d");
-  // 테스트·첫 방문 화면에서는 Lv.8 화려한 완성 마을부터 보여주고 Lv.1까지 거꾸로 설명한다.
-  const [previewLevel, setPreviewLevel] = useState<TownLevel8 | null>(() =>
-    completedDisposals === 0 ? 8 : null,
-  );
+  const [mode, setMode] = useState<StageMode>("winter");
+  const [previewLevel, setPreviewLevel] = useState<TownLevel8 | null>(null);
   const [sheet, setSheet] = useState<ActiveSheet>(null);
   const [agentReply, setAgentReply] = useState<string | null>(null);
   const [agentJumpLocal, setAgentJumpLocal] = useState(false);
@@ -435,7 +435,7 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
               type="button"
               className="chip"
               style={{ minHeight: 34, fontSize: 12 }}
-              onClick={() => setPreviewLevel(8)}
+              onClick={() => { if (mode === "winter") setMode("3d"); setPreviewLevel(8); }}
             >
               ✨ Lv.8→1 시연
             </button>
@@ -449,7 +449,7 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
             onClick={() => setSheet("location")}
             title="휴대폰 GPS 또는 동네 검색으로 현재 위치 바꾸기"
           >
-            📍 {locating ? "위치 확인 중…" : location ? location.label : "내 위치 찾기"}
+            📍 {locating ? "위치 확인 중…" : location ? formatLocationLabel(location.label, location.locateSource, location.accuracyMeters, location.source) : "내 위치 찾기"}
           </button>
           <button
             type="button"
@@ -473,11 +473,12 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
       </div>
 
       {/* (1) 3D 입체 디오라마 + 2.5D 파노라마 + 픽셀 기능 동일 ↔ (2) 60fps 픽셀 게임 + 2.5D 파노라마 */}
-      <div className="unified-mode-bar two-col" role="tablist" aria-label="마을 시각화 모드 선택">
+      <div className="unified-mode-bar" role="tablist" aria-label="마을 시각화 모드 선택">
         {(
           [
-            { id: "3d", label: "3D 입체 디오라마 · 2.5D" },
-            { id: "pixel", label: "60fps 픽셀 게임 · 2.5D" },
+            { id: "winter", label: "겨울 마을" },
+            { id: "3d", label: "3D 디오라마" },
+            { id: "pixel", label: "픽셀 게임" },
           ] as const
         ).map((tab) => (
           <button
@@ -486,7 +487,7 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
             role="tab"
             aria-selected={mode === tab.id}
             className={`unified-mode-tab${mode === tab.id ? " on" : ""}`}
-            onClick={() => setMode(tab.id)}
+            onClick={() => { setMode(tab.id); if (tab.id === "winter") setPreviewLevel(null); }}
           >
             {tab.label}
           </button>
@@ -494,6 +495,13 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
       </div>
 
       {/* 선택된 시각화 스테이지 */}
+      {mode === "winter" && (
+        <div className="unified-stage-wrap winter-world">
+          <WinterVillage count={completedDisposals} />
+          {stageOverlay}
+          {attachedGrowthBar}
+        </div>
+      )}
       {mode === "3d" && (
         <Village3DDioramaStage
           actualLevel={actualLevel}
@@ -539,7 +547,7 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
         </button>
         <button type="button" className="unified-act-btn" onClick={openBinsSheet}>
           <b>동네 수거함</b>
-          <span>{location ? `${location.label} 주변` : "GPS·동사무소 조회"}</span>
+          <span>{location ? `${formatLocationLabel(location.label, location.locateSource, location.accuracyMeters, location.source)} 주변` : "내 위치·동사무소 조회"}</span>
         </button>
         <button type="button" className="unified-act-btn" onClick={() => setSheet("book")}>
           <b>배출 도감</b>
@@ -674,7 +682,9 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
         {location && (
           <div className="caution-box" style={{ marginBottom: 12, background: "var(--cream)" }}>
             <b>현재 연결된 위치:</b> {location.full || location.label}
-            <div className="tiny" style={{ margin: "4px 0 0" }}>출처: {location.source}</div>
+            <div className="tiny" style={{ margin: "4px 0 0" }}>
+              {location.locateSource ? formatLocateAccuracy(location.locateSource, location.accuracyMeters) : location.source}
+            </div>
           </div>
         )}
 
@@ -705,7 +715,8 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
                     lon: r.lon,
                     label: r.label,
                     full: r.full,
-                    source: "OpenStreetMap 직접 검색",
+                    source: "직접 선택",
+                    locateSource: "manual",
                   });
                   showToast(`'${r.label}' 기준으로 날씨와 수거함을 연동했어요.`);
                   setSheet(null);
@@ -758,7 +769,7 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
         </div>
 
         <p className="tiny" style={{ marginTop: 0 }}>
-          기준 위치: <b>{location?.label ?? "서울 중심(내 위치를 설정하면 현재 GPS 기준)"}</b>
+          기준 위치: <b>{location ? formatLocationLabel(location.label, location.locateSource, location.accuracyMeters, location.source) : "서울 중심(위치를 설정하면 맞춰져요)"}</b>
           {binSources.length > 0 ? ` · ${binSources.join(", ")}` : ""}
         </p>
 
@@ -774,7 +785,7 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
               <div key={s.id} className="caution-box" style={{ background: "var(--cream)", margin: 0 }}>
                 <div className="row" style={{ justifyContent: "space-between", alignItems: "center" }}>
                   <b>{s.label}. {s.name}</b>
-                  <span className="pill ok">{formatDistanceKo(s.distance)}</span>
+                  <span className="pill ok">{formatDistanceKo(s.distance, coarsePlace)}</span>
                 </div>
                 <div className="tiny" style={{ margin: "4px 0 2px" }}>{s.address}</div>
                 <div className="tiny" style={{ margin: 0, color: "var(--sub)" }}>

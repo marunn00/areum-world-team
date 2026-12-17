@@ -76,11 +76,11 @@ export const PixelNavIcon: React.FC<{ name: NavIconName }> = ({ name }) => {
   );
 };
 
-const BIN_LID = ["......oooo......", "......o..o......", ".oooooooooooooo.", "oLllllllllllllLo", "oLLLLLLLLLLLLLLo", "oooooooooooooooo"];
+const BIN_LID = ["......oooo......", "......o..o......", "..oooooooooooo..", ".ollllllllllllo.", "oLLLLLLLLLLLLLLo", ".oooooooooooooo."];
 const BIN_BODY = [
   ".oBBBBBBBBBBBBo.", ".obBBBBBBBBBBBo.", ".obBBBBBBBBBBBo.", ".obBBBBBBBBBBBo.",
   ".obBBBBBBBBBBBo.", ".obBBBBBBBBBBBo.", ".obDDDDDDDDDDDo.", ".obBBBBBBBBBBBo.",
-  "..obBBBBBBBBBo..", "..obBBBBBBBBBo..", "..oooooooooooo..", "...oo......oo...",
+  "..obBBBBBBBBBo..", "...obBBBBBBBo...", "....oooooooo....", "....oo....oo....",
 ];
 const FACE_N = ["................", "................", "....wk....wk....", "....kk....kk....", "...pp..oo..pp..."];
 const FACE_H = ["................", "................", "....k......k....", "...k.k....k.k...", "...p..kkkk..p...", ".......pp......."];

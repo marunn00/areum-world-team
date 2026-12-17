@@ -19,6 +19,14 @@ import {
   NAVER_RECYCLE_SEARCH_TERM,
 } from "@/domain/naverSearch";
 import {
+  COARSE_ACCURACY_METERS,
+  formatLocationLabel,
+  formatNearbyDistance,
+  isCoarseFix,
+  locateUser,
+  type LocateSource,
+} from "@/domain/locateUser";
+import {
   buildStationAnchorDropoffs,
   matchLocalStations,
   POPULAR_STATIONS,
@@ -140,6 +148,7 @@ interface CachedGeo {
   lon: number;
   accuracyM: number;
   updatedAt: number;
+  source?: LocateSource;
 }
 
 interface EnrichedDropoff extends DropoffPoint {
@@ -327,7 +336,7 @@ function createCenterAnchorEl(label: string, isGps: boolean): HTMLDivElement {
   wrap.className = `areum-center-anchor${isGps ? " is-gps" : ""}`;
   const pill = document.createElement("span");
   pill.className = "areum-center-pill";
-  pill.textContent = isGps ? "내 위치" : label;
+  pill.textContent = label;
   const pulse = document.createElement("span");
   pulse.className = "areum-center-pulse";
   wrap.appendChild(pill);
@@ -335,7 +344,7 @@ function createCenterAnchorEl(label: string, isGps: boolean): HTMLDivElement {
   return wrap;
 }
 
-function buildPopupNode(pt: EnrichedDropoff): HTMLDivElement {
+function buildPopupNode(pt: EnrichedDropoff, coarse = false): HTMLDivElement {
   const model = DROPOFF_ITEM_MODEL[pt.kind];
   const box = document.createElement("div");
   box.style.fontFamily = "var(--f-ui)";
@@ -390,7 +399,7 @@ function buildPopupNode(pt: EnrichedDropoff): HTMLDivElement {
   meta.style.fontSize = "11.5px";
   meta.style.color = "#4b5563";
   meta.style.marginTop = "6px";
-  meta.textContent = `${pt.distM < 1000 ? `${pt.distM}m` : `${(pt.distM / 1000).toFixed(1)}km`} · 도보 약 ${pt.walkMinCalc}분`;
+  meta.textContent = `${formatNearbyDistance(pt.distM, coarse)} · 도보 약 ${pt.walkMinCalc}분`;
   box.appendChild(meta);
 
   const info = document.createElement("div");
@@ -412,6 +421,7 @@ export const NearbyDropoffMap: React.FC<NearbyDropoffMapProps> = ({ spatial }) =
   const markersRef = useRef<Map<string, maplibregl.Marker>>(new Map());
   const centerMarkerRef = useRef<maplibregl.Marker | null>(null);
   const activePopupRef = useRef<maplibregl.Popup | null>(null);
+  const locateAbortRef = useRef<AbortController | null>(null);
 
   const [userGeo, setUserGeo] = useState<CachedGeo | null>(() => loadCachedGeo());
   const [searchedStation, setSearchedStation] = useState<StationPlace | null>(null);
@@ -431,14 +441,27 @@ export const NearbyDropoffMap: React.FC<NearbyDropoffMapProps> = ({ spatial }) =
   const [statusMsg, setStatusMsg] = useState<string>(
     `서울대입구역·강남역 등 역 이름으로 '${NAVER_RECYCLE_SEARCH_TERM}'을 검색하거나 내 위치로 확인하세요.`,
   );
+  const [locateNote, setLocateNote] = useState<string | null>(null);
 
   const centerLat = searchedStation?.lat ?? userGeo?.lat ?? spatial.lat;
   const centerLon = searchedStation?.lon ?? userGeo?.lon ?? spatial.lon;
+  const coarseCenter = Boolean(
+    !searchedStation &&
+      userGeo &&
+      (userGeo.source ? isCoarseFix(userGeo.accuracyM, userGeo.source) : userGeo.accuracyM > COARSE_ACCURACY_METERS),
+  );
   const centerLabel = searchedStation
     ? searchedStation.name
     : userGeo
-      ? "내 현재 위치"
+      ? coarseCenter
+        ? "대략적인 위치"
+        : "내 현재 위치"
       : spatial.label;
+  const centerTitle = searchedStation
+    ? formatLocationLabel(searchedStation.name, "manual")
+    : userGeo?.source
+      ? formatLocationLabel(centerLabel, userGeo.source, userGeo.accuracyM)
+      : centerLabel;
 
   const anchorDropoffs = useMemo<DropoffPoint[]>(() => {
     if (searchedStation) {
@@ -484,6 +507,13 @@ export const NearbyDropoffMap: React.FC<NearbyDropoffMapProps> = ({ spatial }) =
     () => visibleDropoffs.find((d) => d.id === selectedId) ?? visibleDropoffs[0] ?? null,
     [visibleDropoffs, selectedId],
   );
+
+  useEffect(() => {
+    return () => {
+      locateAbortRef.current?.abort();
+      locateAbortRef.current = null;
+    };
+  }, []);
 
   // Passive cached lookup on mount if user already has a fresh 10-min location
   useEffect(() => {
@@ -571,7 +601,7 @@ export const NearbyDropoffMap: React.FC<NearbyDropoffMapProps> = ({ spatial }) =
 
     centerMarkerRef.current?.remove();
     centerMarkerRef.current = new maplibregl.Marker({
-      element: createCenterAnchorEl(centerLabel, !searchedStation && !!userGeo),
+      element: createCenterAnchorEl(centerTitle, userGeo?.source === "gps" && !coarseCenter),
       anchor: "bottom",
     })
       .setLngLat([centerLon, centerLat])
@@ -591,7 +621,7 @@ export const NearbyDropoffMap: React.FC<NearbyDropoffMapProps> = ({ spatial }) =
         activePopupRef.current?.remove();
         activePopupRef.current = new maplibregl.Popup({ offset: 48, closeButton: true, maxWidth: "240px" })
           .setLngLat([pt.lon, pt.lat])
-          .setDOMContent(buildPopupNode(pt))
+          .setDOMContent(buildPopupNode(pt, coarseCenter))
           .addTo(map);
       });
 
@@ -600,7 +630,7 @@ export const NearbyDropoffMap: React.FC<NearbyDropoffMapProps> = ({ spatial }) =
         .addTo(map);
       markersRef.current.set(pt.id, marker);
     }
-  }, [visibleDropoffs, selected?.id, userGeo, searchedStation, centerLat, centerLon, centerLabel]);
+  }, [visibleDropoffs, selected?.id, userGeo, searchedStation, centerLat, centerLon, centerTitle, coarseCenter]);
 
   const handleFocusPoint = useCallback((pt: EnrichedDropoff) => {
     setSelectedId(pt.id);
@@ -610,11 +640,16 @@ export const NearbyDropoffMap: React.FC<NearbyDropoffMapProps> = ({ spatial }) =
     activePopupRef.current?.remove();
     activePopupRef.current = new maplibregl.Popup({ offset: 48, closeButton: true, maxWidth: "240px" })
       .setLngLat([pt.lon, pt.lat])
-      .setDOMContent(buildPopupNode(pt))
+      .setDOMContent(buildPopupNode(pt, coarseCenter))
       .addTo(map);
-  }, []);
+  }, [coarseCenter]);
 
-  const fetchDropoffsForCenter = async (label: string, lat: number, lon: number) => {
+  const fetchDropoffsForCenter = async (
+    label: string,
+    lat: number,
+    lon: number,
+    isCurrent: () => boolean = () => true,
+  ) => {
     setBusy(true);
     setStatusMsg(`${label} 주변 '${NAVER_RECYCLE_SEARCH_TERM}'을 네이버 API와 수거함 데이터로 조회하는 중…`);
 
@@ -622,6 +657,7 @@ export const NearbyDropoffMap: React.FC<NearbyDropoffMapProps> = ({ spatial }) =
       fetchNaverDropoffs(label, lat, lon),
       queryNearbyOsmDropoffs(lat, lon),
     ]);
+    if (!isCurrent()) return;
 
     setNaverPoints(naverRes.items);
     setNaverApiState(naverRes.status);
@@ -686,44 +722,61 @@ export const NearbyDropoffMap: React.FC<NearbyDropoffMapProps> = ({ spatial }) =
   const handleCheckMyLocation = async () => {
     if (busy) return;
     const now = Date.now();
-    if (userGeo && now - userGeo.updatedAt < GEO_COOLDOWN_MS) {
+    if (
+      userGeo &&
+      userGeo.source !== "ip" &&
+      !isCoarseFix(userGeo.accuracyM, userGeo.source) &&
+      now - userGeo.updatedAt < GEO_COOLDOWN_MS
+    ) {
       setSearchedStation(null);
       setSearchQuery("");
+      setLocateNote(null);
       await fetchDropoffsForCenter("내 주변", userGeo.lat, userGeo.lon);
       return;
     }
 
-    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
-      setStatusMsg("이 브라우저에서는 위치 확인을 지원하지 않아 위에서 ~역 검색을 이용해 주세요.");
-      return;
-    }
-
+    locateAbortRef.current?.abort();
+    const ctrl = new AbortController();
+    locateAbortRef.current = ctrl;
     setBusy(true);
-    setStatusMsg("현재 위치를 저전력 모드로 1회만 확인하는 중…");
-
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const nextGeo: CachedGeo = {
-          lat: pos.coords.latitude,
-          lon: pos.coords.longitude,
-          accuracyM: Math.round(pos.coords.accuracy || 150),
-          updatedAt: Date.now(),
-        };
-        saveCachedGeo(nextGeo);
-        setUserGeo(nextGeo);
-        setSearchedStation(null);
-        setSearchQuery("");
-        await fetchDropoffsForCenter("내 주변", nextGeo.lat, nextGeo.lon);
-      },
-      async () => {
-        await fetchDropoffsForCenter(spatial.label, spatial.lat, spatial.lon);
-      },
-      {
-        enableHighAccuracy: false,
-        maximumAge: GEO_CACHE_TTL_MS,
-        timeout: 8000,
-      },
-    );
+    setStatusMsg("현재 위치를 확인하는 중…");
+    const stillHere = () => locateAbortRef.current === ctrl;
+    try {
+      const fix = await locateUser({
+        signal: ctrl.signal,
+        skipIp: Boolean(searchedStation),
+        onNotice: (text) => {
+          if (stillHere()) setLocateNote(text);
+        },
+      });
+      if (!stillHere()) return;
+      if (!fix.ok) {
+        if (!fix.aborted) setStatusMsg(fix.message);
+        return;
+      }
+      const nextGeo: CachedGeo = {
+        lat: fix.lat,
+        lon: fix.lon,
+        accuracyM: fix.accuracyMeters,
+        updatedAt: Date.now(),
+        source: fix.source,
+      };
+      saveCachedGeo(nextGeo);
+      setUserGeo(nextGeo);
+      setSearchedStation(null);
+      setSearchQuery("");
+      if (fix.source === "ip") {
+        if (fix.notice) setLocateNote(fix.notice);
+      } else {
+        setLocateNote(null);
+      }
+      const rough = isCoarseFix(fix.accuracyMeters, fix.source);
+      await fetchDropoffsForCenter(rough ? "대략적인 위치" : "내 주변", nextGeo.lat, nextGeo.lon, stillHere);
+    } catch {
+      if (stillHere()) setStatusMsg("위치 확인에 실패했어요. 역 검색으로 장소를 골라 주세요.");
+    } finally {
+      if (stillHere()) setBusy(false);
+    }
   };
 
   const naverSearchQuery = buildNaverDropoffQuery(centerLabel);
@@ -748,7 +801,7 @@ export const NearbyDropoffMap: React.FC<NearbyDropoffMapProps> = ({ spatial }) =
       <div className="card-h">
         <span>주변 수거함 지도</span>
         <span className="pill ok">
-          {centerLabel}
+          {centerTitle}
           {naverApiState === "ok" ? " · 네이버 연동" : ""}
         </span>
       </div>
@@ -817,6 +870,11 @@ export const NearbyDropoffMap: React.FC<NearbyDropoffMapProps> = ({ spatial }) =
       <p className="tiny" style={{ margin: "6px 0 8px" }}>
         {statusMsg}
       </p>
+      {locateNote && (
+        <p className="tiny" style={{ margin: "-4px 0 8px" }}>
+          {locateNote}
+        </p>
+      )}
 
       {/* 지도 테마 · 글씨 표시 바 (지도 핀 가림 방지) */}
       <div className="map-theme-toolbar">
@@ -900,7 +958,7 @@ export const NearbyDropoffMap: React.FC<NearbyDropoffMapProps> = ({ spatial }) =
               <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 6 }}>
                 <b style={{ fontSize: 14 }}>{selected.name}</b>
                 <span className="pill ok" style={{ flexShrink: 0 }}>
-                  {selected.distM < 1000 ? `${selected.distM}m` : `${(selected.distM / 1000).toFixed(1)}km`} · 도보 {selected.walkMinCalc}분
+                  {formatNearbyDistance(selected.distM, coarseCenter)} · 도보 {selected.walkMinCalc}분
                 </span>
               </div>
               <div className="tiny" style={{ margin: "3px 0 0" }}>
@@ -981,7 +1039,7 @@ export const NearbyDropoffMap: React.FC<NearbyDropoffMapProps> = ({ spatial }) =
                   <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 6 }}>
                     <b style={{ fontSize: 13.5, textAlign: "left" }}>{d.name}</b>
                     <span className="pill ok" style={{ fontSize: 11, flexShrink: 0 }}>
-                      {d.distM < 1000 ? `${d.distM}m` : `${(d.distM / 1000).toFixed(1)}km`} · {d.walkMinCalc}분
+                      {formatNearbyDistance(d.distM, coarseCenter)} · {d.walkMinCalc}분
                     </span>
                   </div>
                   <div className="tiny" style={{ margin: "2px 0 0", textAlign: "left" }}>

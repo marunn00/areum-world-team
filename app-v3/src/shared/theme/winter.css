@@ -1,0 +1,107 @@
+:root {
+  --snow:#e4f2fb; --ice:#b6d5e9; --sky:#b3c2d9; --pine:#155f51; --blue:#2c4863;
+  --gold:#f8e6a8; --honey:#ffd372; --wood:#744029; --frost:#fff;
+  --ol:var(--blue); --ink:#273749; --sub:#41556a; --cream:#fcf6e0; --cream-2:#eee2b9; --paper:#fffdf7;
+  --sky-1:var(--sky); --sky-2:var(--snow); --backdrop-a:var(--sky); --backdrop-b:var(--snow);
+  --green:var(--pine); --green-d:#10483e; --green-l:#dbf1e7; --accent:var(--pine);
+  --yellow:var(--honey); --amber:var(--wood); --amber-l:var(--gold); --line:#b6cad6;
+  --radius-card:24px; --radius-ctl:18px; --pill:999px;
+  --box:0 5px 16px #324d761c, inset 0 1px var(--frost);
+  --box2:0 2px 6px #324d761c; --f-ui:var(--f-sys); --f-body:var(--f-sys); --f-pixel:var(--f-sys);
+  --winter-display:"Galmuri11",var(--f-sys);
+  --winter-sky:linear-gradient(180deg,var(--sky),var(--ice) 32%,var(--snow) 74%);
+}
+body,.app-shell {background:var(--winter-sky) fixed;overflow-x:clip}
+.app-shell {box-shadow:0 8px 64px #2c48632b}
+.app-hd {background:var(--snow);border:0;box-shadow:var(--box2)}
+.app-main {min-width:0;overflow-wrap:anywhere}
+.brand-title,.week-pill,.card-h,.eco-stat-card b,.sb-count {font-family:var(--winter-display)}
+.brand-sub,.tiny,.bin-btn .bin-lbl,.nav-btn {font-size:12px}
+.avatar-box {border:0;border-radius:50%;background:var(--frost)}
+.app-shell :is(button,a.btn,input:not([type=hidden],[type=checkbox],[type=radio]),select) {
+  min-height:44px!important;min-width:44px;
+}
+.app-shell :is(.chip,.btn,.pill,.week-pill,.offline-pill,.unified-mode-tab,.stage-jigu-trigger,.stage-decor-head) {
+  border-radius:var(--pill);border-color:transparent;box-shadow:var(--box2);font-family:var(--f-sys)
+}
+.app-shell :is(.week-pill,.chip.on,.pill.ok,.unified-mode-tab.on) {background:var(--gold);color:var(--wood)}
+.app-shell .btn.pri,.app-shell .btn.pri:hover:not(:disabled) {background:var(--green);color:var(--frost);box-shadow:0 4px var(--green-d),var(--box)}
+.app-shell .btn.pri:disabled {opacity:1;background:var(--blue)}
+.app-shell :is(.px-signal,.px-xp-bar,.slot-btn,.seg-bar,.seg-btn,.input-box,.btn-pixel-cta,.px-bar-track,.meter) {
+  border-color:transparent;box-shadow:var(--box2)
+}
+.app-shell :is(.px-signal,.px-xp-bar,.seg-bar) {background:var(--cream)}
+.app-shell :is(.seg-btn,.input-box,.btn-pixel-cta,.meter,.px-bar-track) {border-radius:var(--pill)}
+.app-shell .seg-btn.on {background:var(--gold);color:var(--wood)}
+.app-shell .slot-btn {background:var(--snow);border-radius:var(--radius-ctl);color:var(--blue)}
+.app-shell .btn-pixel-cta {box-shadow:0 4px var(--green-d),var(--box)}
+.app-shell .input-box {box-shadow:inset 0 0 0 1.5px var(--blue)}
+.app-shell :is(.card,.stage-growth-strip,.unified-act-btn,.sb-board,.stage-loading,.eco-stat-card,.unified-mode-bar) {
+  border-color:transparent;border-radius:var(--radius-card);box-shadow:var(--box)
+}
+.app-shell :is(.unified-act-btn,.stage-growth-strip,.unified-mode-bar){background:var(--cream);color:var(--ink)}
+.unified-world-card,.winter-world {grid-template-columns:minmax(0,1fr)}
+.unified-hud-pills .chip{padding:0 8px}
+.unified-mode-tab{font-weight:700}
+.winter-world .stage-overlay-dock {position:relative;inset:auto;flex-wrap:wrap}
+.stage-growth-head .tiny {white-space:normal!important}
+.app-shell .winter-scene,.app-shell .yard-stage,.app-shell .sb-stage {
+  position:relative;isolation:isolate;overflow:clip;background:var(--winter-sky);
+  border:0;border-radius:var(--radius-card);box-shadow:var(--box)
+}
+.winter-scene {width:100%;aspect-ratio:1.4;min-height:224px}
+.winter-scene canvas {display:block;width:100%;height:100%;position:absolute;inset:0}
+.app-shell .yard-stage {background:url("../../features/room/winter/grove.svg") center 30% / cover no-repeat,var(--winter-sky);padding-top:24px}
+.yard-stage .yard-ground {background:var(--snow);border:0}
+.yard-bins {gap:0;grid-template-columns:repeat(auto-fit,minmax(44px,1fr))}
+.yard-stage .bin-btn {color:var(--ink);border-radius:16px;background:var(--snow)}
+.yard-stage .bin-btn.open {background:var(--gold)}
+.app-shell :is(.bubble,.say,.tip,.qmodal-buddy-say) {
+  position:relative;background:var(--cream);color:var(--ink);border:0;border-radius:24px;
+  padding:20px 16px 12px;margin-top:12px;box-shadow:var(--box);font:600 14px/1.55 var(--f-sys)
+}
+:is(.bubble,.say,.tip,.qmodal-buddy-say)::before {
+  content:"수거통 친구";position:absolute;left:16px;top:-12px;padding:4px 12px;
+  border-radius:var(--pill);background:var(--blue);color:var(--frost);font:700 12px/1.5 var(--f-sys);transform:rotate(-4deg)
+}
+.tip::before {content:"배출 안내"}
+.app-nav {background:var(--cream);border:0;border-radius:28px 28px 0 0;box-shadow:0 -4px 24px #324d761c}
+.app-nav .nav-btn {border-radius:var(--pill);color:var(--blue);font-weight:700}
+.app-nav .nav-btn.on {color:var(--wood);background:var(--gold)}
+.app-shell :focus-visible {outline:3px solid var(--blue);outline-offset:2px}
+.winter-scene::after,.yard-stage::after,.app-hd::after {
+  content:"";position:absolute;inset:0;pointer-events:none;z-index:1;
+  background:radial-gradient(circle at 19% 22%,var(--frost) 1.5px,transparent 2px),
+             radial-gradient(circle at 72% 69%,var(--frost) 1px,transparent 2px);
+  background-size:108px 120px;animation:winter-fall 7s linear infinite
+}
+.app-hd .hd-inner,.yard-stage .yard-sky-row,.yard-stage .yard-bins {position:relative;z-index:2}
+@keyframes winter-fall {to{background-position:0 120px}}
+.snow-paused :is(.winter-scene,.yard-stage,.app-hd)::after {animation-play-state:paused}
+.skip-link{min-height:44px;min-width:44px}
+@media(prefers-reduced-motion:reduce){:is(.winter-scene,.yard-stage,.app-hd)::after {animation:none}}
+.winter-scene{--gust:0;--warm:0}
+.winter-scene::before{
+  content:"";position:absolute;inset:0;z-index:0;pointer-events:none;
+  background:
+    radial-gradient(ellipse at calc(18% + var(--gust) * 12%) 16%,#ffffff99 0 28px,transparent 72px),
+    radial-gradient(ellipse at calc(74% - var(--gust) * 10%) 10%,#e7fff6aa 0 36px,transparent 88px),
+    linear-gradient(180deg,hsl(calc(204 + var(--warm) * 1.4),38%,80%),transparent 46%)
+}
+.winter-scene canvas{touch-action:pan-y;z-index:1}
+.winter-scene.is-paused::before,.winter-scene.is-paused::after{animation-play-state:paused}
+.winter-scene.is-dim::after{animation:none;opacity:.35}
+.winter-scene.is-dim::before{opacity:.28}
+.winter-cam{
+  position:absolute;z-index:3;top:8px;right:8px;left:8px;display:flex;flex-wrap:wrap;gap:6px;pointer-events:none
+}
+.winter-cam button{
+  pointer-events:auto;min-width:44px;min-height:44px;padding:0 12px;border:0;border-radius:var(--pill);
+  background:var(--cream);color:var(--ink);box-shadow:var(--box);font:700 13px/1.2 var(--f-sys)
+}
+.winter-cam button[aria-pressed="true"]{background:var(--gold);color:var(--wood)}
+.winter-bubble{
+  position:absolute;z-index:3;left:0;top:0;margin:0;max-width:11rem;padding:8px 12px;display:none;
+  border-radius:16px;background:var(--cream);color:var(--ink);box-shadow:var(--box);
+  font:700 13px/1.35 var(--f-sys);pointer-events:none
+}

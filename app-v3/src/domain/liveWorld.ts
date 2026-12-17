@@ -1,4 +1,5 @@
 import { create } from "zustand";
+import { formatLocateAccuracy, locateUser, type LocateSource } from "./locateUser";
 
 export type SunPeriod = "morning" | "day" | "sunset" | "night";
 export type TimeMode = "auto" | SunPeriod;
@@ -47,6 +48,8 @@ export interface UserLocation {
   gu?: string;
   dong?: string;
   source: string;
+  locateSource?: LocateSource;
+  accuracyMeters?: number;
   updatedAt?: number;
 }
 
@@ -403,33 +406,6 @@ export async function fetchLiveWeather(lat: number, lon: number): Promise<Weathe
   };
 }
 
-export function requestPhoneLocation(timeout = 10000): Promise<{ lat: number; lon: number; accuracy: number }> {
-  return new Promise((resolve, reject) => {
-    if (typeof navigator === "undefined" || !navigator.geolocation) {
-      reject(new Error("이 기기나 브라우저에서는 위치 기능을 지원하지 않아요."));
-      return;
-    }
-    navigator.geolocation.getCurrentPosition(
-      (pos) =>
-        resolve({
-          lat: pos.coords.latitude,
-          lon: pos.coords.longitude,
-          accuracy: Math.round(pos.coords.accuracy || 0),
-        }),
-      (err) => {
-        const msg =
-          err.code === 1
-            ? "위치 권한이 거부됐어요. 브라우저 설정에서 허용하거나 동네 이름으로 검색해 주세요."
-            : err.code === 2
-              ? "현재 기기에서 위치 신호를 잡지 못했어요. 동네 이름으로 검색해 주세요."
-              : "위치 확인 시간이 초과됐어요. 다시 시도하거나 동네 이름으로 검색해 주세요.";
-        reject(new Error(msg));
-      },
-      { enableHighAccuracy: false, maximumAge: GEO_CACHE_MS, timeout },
-    );
-  });
-}
-
 export async function reverseGeocode(lat: number, lon: number): Promise<Omit<UserLocation, "lat" | "lon">> {
   const key = `areum.rev.${lat.toFixed(3)},${lon.toFixed(3)}`;
   const cached = readSessionCache<Omit<UserLocation, "lat" | "lon">>(key, GEO_CACHE_MS);
@@ -523,8 +499,9 @@ export function distanceMeters(a: { lat: number; lon: number }, b: { lat: number
   return 2 * R * Math.asin(Math.min(1, Math.sqrt(h)));
 }
 
-export function formatDistanceKo(m: number): string {
-  return m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`;
+export function formatDistanceKo(m: number, coarse = false): string {
+  const body = m < 1000 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`;
+  return coarse ? `대략 ${body}` : body;
 }
 
 function cleanOsmAddress(displayName: string | undefined, fallbackName: string): string {
@@ -766,6 +743,8 @@ const DEFAULT_WEATHER: WeatherData = {
   source: "로컬 시뮬레이션",
 };
 
+let detectAbort: AbortController | null = null;
+
 export const useLiveWorldStore = create<LiveWorldStoreState>((set, get) => ({
   location: typeof window !== "undefined" ? loadSavedLocation() : null,
   locating: false,
@@ -786,29 +765,61 @@ export const useLiveWorldStore = create<LiveWorldStoreState>((set, get) => ({
   },
 
   detectLocation: async () => {
+    detectAbort?.abort();
+    const ctrl = new AbortController();
+    detectAbort = ctrl;
     set({ locating: true, locError: null });
     try {
-      const pos = await requestPhoneLocation();
-      const geo = await reverseGeocode(pos.lat, pos.lon);
+      const skipIp = get().location?.locateSource === "manual";
+      const fix = await locateUser({
+        signal: ctrl.signal,
+        skipIp,
+        onNotice: (text) => {
+          if (detectAbort === ctrl) set({ locError: text });
+        },
+      });
+      if (detectAbort !== ctrl) return null;
+      if (!fix.ok) {
+        set({ locating: false, locError: fix.aborted ? null : fix.message });
+        return null;
+      }
+      let label = fix.placeLabel ?? "대략적인 위치";
+      let full = label;
+      let city: string | undefined;
+      let gu: string | undefined;
+      let dong: string | undefined;
+      if (fix.source !== "ip") {
+        const geo = await reverseGeocode(fix.lat, fix.lon);
+        if (detectAbort !== ctrl) return null;
+        label = geo.label;
+        full = geo.full;
+        city = geo.city;
+        gu = geo.gu;
+        dong = geo.dong;
+      }
       const next: UserLocation = {
-        lat: pos.lat,
-        lon: pos.lon,
-        label: geo.label,
-        full: geo.full,
-        city: geo.city,
-        gu: geo.gu,
-        dong: geo.dong,
-        source: `휴대폰 GPS · ${geo.source}`,
+        lat: fix.lat,
+        lon: fix.lon,
+        label,
+        full,
+        city,
+        gu,
+        dong,
+        source: formatLocateAccuracy(fix.source, fix.accuracyMeters),
+        locateSource: fix.source,
+        accuracyMeters: fix.accuracyMeters,
         updatedAt: Date.now(),
       };
+      const followUp = [fix.notice, fix.hint].filter((line): line is string => Boolean(line));
       saveLocation(next);
-      set({ location: next, locating: false, locError: null });
+      set({ location: next, locating: false, locError: followUp.length > 0 ? followUp.join(" ") : null });
       const w = await fetchLiveWeather(next.lat, next.lon);
+      if (detectAbort !== ctrl) return next;
       set({ liveWeather: w });
       return next;
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : "위치 확인에 실패했어요.";
-      set({ locating: false, locError: msg });
+    } catch {
+      if (detectAbort !== ctrl) return null;
+      set({ locating: false, locError: "위치 확인에 실패했어요. 동네 이름이나 역 이름으로 검색해 주세요." });
       return null;
     }
   },
