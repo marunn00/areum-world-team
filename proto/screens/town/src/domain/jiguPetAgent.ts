@@ -1,4 +1,4 @@
-import type { CategoryId, DomainEvent } from "./schemas";
+import type { CategoryId } from "./schemas";
 import { WEATHER_LABELS, type WeatherData } from "./liveWorld";
 
 export interface JiguKbItem {
@@ -526,18 +526,4 @@ export function proactiveJiguLine(ctx: {
     return "상단 [내 위치 찾기]를 누르면 우리 동네 실제 날씨와 가까운 주민센터 수거함을 불러와 줄게!";
   }
   return `${ctx.locationName} 공기가 좋아! 궁금한 쓰레기가 있으면 언제든 물어봐.`;
-}
-
-export function countConfirmedCategories(events: readonly DomainEvent[]): Map<CategoryId, number> {
-  const seenScan = new Map<string, CategoryId>();
-  for (const ev of events) {
-    if (ev.type === "LABEL_CONFIRMED") {
-      seenScan.set(ev.payload.scanId, ev.payload.category);
-    }
-  }
-  const byCat = new Map<CategoryId, number>();
-  for (const cat of seenScan.values()) {
-    byCat.set(cat, (byCat.get(cat) ?? 0) + 1);
-  }
-  return byCat;
 }

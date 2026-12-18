@@ -732,7 +732,7 @@ export const Village3DStage: React.FC<Village3DStageProps> = ({
     if (!pendingVillageSpawn || !engineReady) return;
     const sp = pendingVillageSpawn;
     setLocalSpawns((prev) => [sp, ...prev.filter((p) => p.id !== sp.id)].slice(0, CHARM_SLOTS.length));
-    setSpawnBanner(`✨ ${sp.charmName}이 마을 잔디에 뿅! 나타났어요!`);
+    setSpawnBanner(`${sp.charmName}이 마을 잔디에 뿅! 나타났어요!`);
     setPendingVillageSpawn(null);
 
     const slot = CHARM_SLOTS[0];
@@ -992,8 +992,8 @@ export const Village3DStage: React.FC<Village3DStageProps> = ({
           <div className="row" style={{ gap: 6 }}>
             {(
               [
-                { id: "pet-ring", label: "페트링", icon: "💧" },
-                { id: "can-dori", label: "캔돌이", icon: "⭐" },
+                { id: "pet-ring", label: "페트링" },
+                { id: "can-dori", label: "캔돌이" },
               ] as const
             ).map((c) => (
               <button
@@ -1002,7 +1002,7 @@ export const Village3DStage: React.FC<Village3DStageProps> = ({
                 className={`btn sm${selectedActorId === c.id ? " pri" : ""}`}
                 onClick={() => setSelectedActorId(c.id)}
               >
-                {c.icon} {c.label}
+                {c.label}
               </button>
             ))}
           </div>
@@ -1020,7 +1020,7 @@ export const Village3DStage: React.FC<Village3DStageProps> = ({
               ]);
             }}
           >
-            둘이 대화 보기 💬
+            둘이 대화 보기
           </button>
         </div>
 

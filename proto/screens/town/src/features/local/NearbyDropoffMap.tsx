@@ -349,7 +349,6 @@ function buildPopupNode(pt: EnrichedDropoff): HTMLDivElement {
   const thumb = document.createElement("span");
   thumb.style.width = "32px";
   thumb.style.height = "32px";
-  thumb.style.borderRadius = "8px";
   thumb.style.background = model.softBg;
   thumb.style.border = `1.5px solid ${model.accent}`;
   thumb.style.display = "inline-flex";
@@ -371,7 +370,7 @@ function buildPopupNode(pt: EnrichedDropoff): HTMLDivElement {
 
   const titleWrap = document.createElement("div");
   const tag = document.createElement("div");
-  tag.style.fontSize = "10.5px";
+  tag.style.fontSize = "12px";
   tag.style.fontWeight = "800";
   tag.style.color = model.accent;
   tag.textContent = `${model.itemLabel} · ${sourceBadgeLabel(pt.source)}`;
@@ -387,14 +386,14 @@ function buildPopupNode(pt: EnrichedDropoff): HTMLDivElement {
   box.appendChild(head);
 
   const meta = document.createElement("div");
-  meta.style.fontSize = "11.5px";
+  meta.style.fontSize = "12px";
   meta.style.color = "#4b5563";
   meta.style.marginTop = "6px";
   meta.textContent = `${pt.distM < 1000 ? `${pt.distM}m` : `${(pt.distM / 1000).toFixed(1)}km`} · 도보 약 ${pt.walkMinCalc}분`;
   box.appendChild(meta);
 
   const info = document.createElement("div");
-  info.style.fontSize = "11.5px";
+  info.style.fontSize = "12px";
   info.style.marginTop = "2px";
   info.textContent = pt.address || pt.rewardText;
   box.appendChild(info);
@@ -404,9 +403,11 @@ function buildPopupNode(pt: EnrichedDropoff): HTMLDivElement {
 
 export interface NearbyDropoffMapProps {
   spatial: RegionSpatialData;
+  /** aw.region이 없거나 알 수 없어 예시 지역을 보여 주는 중 */
+  regionDemo: boolean;
 }
 
-export const NearbyDropoffMap: React.FC<NearbyDropoffMapProps> = ({ spatial }) => {
+export const NearbyDropoffMap: React.FC<NearbyDropoffMapProps> = ({ spatial, regionDemo }) => {
   const mapHostRef = useRef<HTMLDivElement | null>(null);
   const mapRef = useRef<maplibregl.Map | null>(null);
   const markersRef = useRef<Map<string, maplibregl.Marker>>(new Map());
@@ -551,11 +552,20 @@ export const NearbyDropoffMap: React.FC<NearbyDropoffMapProps> = ({ spatial }) =
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [mapTheme, labelMode]);
 
+  // 기준 위치와 기본 수거함 핀이 모두 화면 안에 들어오게 맞춘다(가로로 잘리는 핀 방지)
+  const fitToAnchors = (duration: number) => {
+    const map = mapRef.current;
+    if (!map) return;
+    const bounds = new maplibregl.LngLatBounds([centerLon, centerLat], [centerLon, centerLat]);
+    for (const d of anchorDropoffs) bounds.extend([d.lon, d.lat]);
+    map.fitBounds(bounds, { padding: 64, maxZoom: 14.15, duration, essential: true });
+  };
+
   // Move map and walking halo smoothly whenever center changes
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
-    map.flyTo({ center: [centerLon, centerLat], zoom: 14.15, duration: 520, essential: true });
+    fitToAnchors(520);
     const updateHalo = () => {
       const src = map.getSource("walking-halo") as maplibregl.GeoJSONSource | undefined;
       if (src) src.setData(buildWalkingHaloGeoJson(centerLat, centerLon, 750));
@@ -748,9 +758,11 @@ export const NearbyDropoffMap: React.FC<NearbyDropoffMapProps> = ({ spatial }) =
       <div className="card-h">
         <span>주변 수거함 지도</span>
         <span className="pill ok">
-          {centerLabel}
+          {spatial.label}
           {naverApiState === "ok" ? " · 네이버 연동" : ""}
         </span>
+        {regionDemo && <span className="pill">시연용 예시</span>}
+        {centerLabel !== spatial.label && <span className="pill">{centerLabel} 기준</span>}
       </div>
 
       {/* ~역(서울대입구역 등) 검색창 + 실시간 자동완성 */}
@@ -881,9 +893,7 @@ export const NearbyDropoffMap: React.FC<NearbyDropoffMapProps> = ({ spatial }) =
               className="map-zoom-btn"
               aria-label="기준 위치로 중심 복귀"
               title="기준 위치로 복귀"
-              onClick={() =>
-                mapRef.current?.flyTo({ center: [centerLon, centerLat], zoom: 14.15, duration: 420 })
-              }
+              onClick={() => fitToAnchors(420)}
             >
               ◎
             </button>
@@ -980,7 +990,7 @@ export const NearbyDropoffMap: React.FC<NearbyDropoffMapProps> = ({ spatial }) =
                 <div className="sp" style={{ minWidth: 0 }}>
                   <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 6 }}>
                     <b style={{ fontSize: 13.5, textAlign: "left" }}>{d.name}</b>
-                    <span className="pill ok" style={{ fontSize: 11, flexShrink: 0 }}>
+                    <span className="pill ok" style={{ fontSize: 12, flexShrink: 0 }}>
                       {d.distM < 1000 ? `${d.distM}m` : `${(d.distM / 1000).toFixed(1)}km`} · {d.walkMinCalc}분
                     </span>
                   </div>

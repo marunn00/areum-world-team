@@ -51,62 +51,62 @@ const REF_MED: OfficialRefLink = {
 
 export const CATS: Record<CategoryId, CategoryMeta> = {
   vinyl: {
-    id: "vinyl", name: "비닐류", short: "비닐", icon: "🛍️", color: "#7b61a8", mat: "비닐(PE/PP)",
+    id: "vinyl", name: "비닐류", short: "비닐", icon: "", color: "#7b61a8", mat: "비닐(PE/PP)",
     mark: "비닐류(LDPE·PP·OTHER)", checkTip: "내용물 비우고 흩날리지 않게 투명 봉투에 모아 배출",
     officialRefs: [REF_WASTEGUIDE, REF_KECO_MARK],
   },
   pet: {
-    id: "pet", name: "투명 페트병", short: "투명페트", icon: "🧴", color: "#2e7bb5", mat: "PET",
+    id: "pet", name: "투명 페트병", short: "투명페트", icon: "", color: "#2e7bb5", mat: "PET",
     mark: "무색 투명 페트(PET)", checkTip: "내용물 비우기 → 라벨 제거 → 찌그러뜨려 뚜껑 닫기",
     officialRefs: [REF_WASTEGUIDE, REF_KECO_MARK],
   },
   plastic: {
-    id: "plastic", name: "플라스틱류", short: "플라스틱", icon: "🥡", color: "#4c9bd1", mat: "플라스틱(PP/PS)",
+    id: "plastic", name: "플라스틱류", short: "플라스틱", icon: "", color: "#4c9bd1", mat: "플라스틱(PP/PS)",
     mark: "플라스틱(PE·PP·PS·OTHER)", checkTip: "부착 상표·이물질 제거 후 깨끗이 헹궈 배출",
     officialRefs: [REF_WASTEGUIDE, REF_KECO_MARK],
   },
   paper: {
-    id: "paper", name: "종이류", short: "종이", icon: "📦", color: "#1F8A4C", mat: "종이",
+    id: "paper", name: "종이류", short: "종이", icon: "", color: "#1F8A4C", mat: "종이",
     mark: "종이", checkTip: "테이프·운송장·스프링 제거 후 젖지 않게 펼쳐서 배출",
     officialRefs: [REF_WASTEGUIDE, REF_KECO_LIFE],
   },
   carton: {
-    id: "carton", name: "종이팩(우유팩)", short: "종이팩", icon: "🥛", color: "#6aa84f", mat: "종이팩",
+    id: "carton", name: "종이팩(우유팩)", short: "종이팩", icon: "", color: "#6aa84f", mat: "종이팩",
     mark: "종이팩(살균팩·멸균팩)", checkTip: "일반 종이류와 섞지 말고 헹궈 펼친 뒤 전용 수거함으로",
     officialRefs: [REF_WASTEGUIDE, REF_KECO_MARK],
   },
   can: {
-    id: "can", name: "캔·고철류", short: "캔·고철", icon: "🥫", color: "#6b7f8c", mat: "금속",
+    id: "can", name: "캔·고철류", short: "캔·고철", icon: "", color: "#6b7f8c", mat: "금속",
     mark: "캔류(철·알루미늄)", checkTip: "내용물 비우고 헹군 뒤 플라스틱 뚜껑 분리, 부탄가스는 가스 완전 제거",
     officialRefs: [REF_WASTEGUIDE, REF_KECO_MARK],
   },
   glass: {
-    id: "glass", name: "유리병", short: "유리병", icon: "🍾", color: "#3a9d9d", mat: "유리",
+    id: "glass", name: "유리병", short: "유리병", icon: "", color: "#3a9d9d", mat: "유리",
     mark: "유리", checkTip: "뚜껑 분리 후 헹궈 배출 (깨진 유리·거울·도자기는 종량제)",
     officialRefs: [REF_WASTEGUIDE, REF_KECO_MARK],
   },
   styro: {
-    id: "styro", name: "스티로폼", short: "스티로폼", icon: "⬜", color: "#97a8b4", mat: "발포폴리스티렌",
+    id: "styro", name: "스티로폼", short: "스티로폼", icon: "", color: "#97a8b4", mat: "발포폴리스티렌",
     mark: "플라스틱(EPS)", checkTip: "테이프·송장 제거 후 깨끗한 흰색 완충재만 배출 (유색·오염은 종량제)",
     officialRefs: [REF_WASTEGUIDE, REF_KECO_LIFE],
   },
   general: {
-    id: "general", name: "일반쓰레기(종량제)", short: "종량제", icon: "🗑️", color: "#C8372D", mat: "혼합·오염",
+    id: "general", name: "일반쓰레기(종량제)", short: "종량제", icon: "", color: "#C8372D", mat: "혼합·오염",
     mark: "재활용 불가 · 종량제 봉투", checkTip: "오염이 안 빠지거나 복합재질·뼈·영수증·보냉상자는 종량제 봉투로",
     officialRefs: [REF_KECO_LIFE, REF_EASYLAW],
   },
   food: {
-    id: "food", name: "음식물쓰레기", short: "음식물", icon: "🍚", color: "#8A5600", mat: "유기물",
+    id: "food", name: "음식물쓰레기", short: "음식물", icon: "", color: "#8A5600", mat: "유기물",
     mark: "음식물 전용봉투·종량기", checkTip: "물기 제거 후 이물질·딱딱한 뼈·껍데기 제외하고 배출",
     officialRefs: [REF_KECO_LIFE, REF_EASYLAW],
   },
   special: {
-    id: "special", name: "전용수거함", short: "전용함", icon: "🔋", color: "#b5651d", mat: "유해·특수",
+    id: "special", name: "전용수거함", short: "전용함", icon: "", color: "#b5651d", mat: "유해·특수",
     mark: "폐건전지·형광등·폐의약품 전용함", checkTip: "종량제에 섞지 말고 주민센터·아파트 전용함 또는 약국 수거함 이용",
     officialRefs: [REF_MED, REF_KECO_LIFE],
   },
   bulky: {
-    id: "bulky", name: "대형폐기물", short: "대형", icon: "🛋️", color: "#8a3b6b", mat: "대형 혼합",
+    id: "bulky", name: "대형폐기물", short: "대형", icon: "", color: "#8a3b6b", mat: "대형 혼합",
     mark: "지자체 대형폐기물 신고 / 폐가전 무상수거", checkTip: "대형 가전은 무상방문수거(1599-0903) 우선 확인, 가구는 지자체 신고",
     officialRefs: [REF_E_CYCLE, REF_EASYLAW],
   },
@@ -526,7 +526,7 @@ export function buildBundleSortingPlan(items: BundleItemInput[]): BundleSortingP
     prepOrder.push({
       step: `${prepOrder.length + 1}. 수거함 ${groups.length}곳으로 나누어 배출`,
       detail: groups.map((g) => `${g.meta.short}(${g.items.length})`).join(" · "),
-      items: groups.map((g) => `${g.meta.icon} ${g.meta.name} ${g.items.length}개`),
+      items: groups.map((g) => `${g.meta.name} ${g.items.length}개`),
     });
   }
 

@@ -47,7 +47,7 @@ export const VillageShowcasePanel: React.FC<VillageShowcasePanelProps> = ({
             onClick={onCelebrateDemo}
             title="분리배출 완료 시 수거함 친구와 지구이 축하 연출 미리보기"
           >
-            🎉 배출 축하 시연
+            배출 축하 시연
           </button>
           {isPreviewing && (
             <button
