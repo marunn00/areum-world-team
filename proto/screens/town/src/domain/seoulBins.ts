@@ -1,4 +1,5 @@
 import { z } from "zod";
+import type { DropoffKind, DropoffPoint } from "./localDropoff";
 import data from "../../public/data/seoul_bins.json";
 import { KOREAN_STATIONS, matchLocalStations } from "./stationSearch";
 
@@ -65,4 +66,31 @@ export function nearbyBins(center: Center, filter: BinKind | null, sites = seoul
   return within.length
     ? { results: within, outside: false }
     : { results: sorted.slice(0, 1), outside: true };
+}
+
+const DROPOFF_KIND: Record<BinKind, DropoffKind> = {
+  clothing: "clothes",
+  lamp_battery: "battery_lamp",
+  nephron: "nephron",
+  exchange: "exchange",
+  icepack: "icepack",
+};
+
+/** 기준점 2km 안의 수록 수거함(가까운 순, 최대 80곳). 없으면 가장 가까운 1곳만 돌려준다. */
+export function staticDropoffs(lat: number, lon: number): DropoffPoint[] {
+  const { results } = nearbyBins({ lat, lon }, null);
+  return results.slice(0, 80).map(({ bin, minutes }) => ({
+    id: bin.id,
+    name: "name" in bin ? bin.name : `${bin.dong ? `${bin.dong} ` : ""}${binLabels[bin.kind]}`,
+    kind: DROPOFF_KIND[bin.kind],
+    address: bin.address,
+    hours: "운영 시간은 현장에서 확인해 주세요",
+    rewardText: bin.address,
+    walkMin: minutes,
+    dx: 0,
+    dz: 0,
+    lat: bin.lat,
+    lon: bin.lon,
+    source: "local",
+  }));
 }
