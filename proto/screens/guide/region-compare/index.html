@@ -1,9 +1,39 @@
 <!doctype html>
-<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>우리 동네 배출 규칙 비교 · 아름다운 세상</title><link rel="stylesheet" href="style.css"><script type="module" src="app.js"></script></head>
-<body><div class="app"><header><span class="mark" aria-hidden="true">✦</span><strong>아름다운 세상</strong><span class="header-label">가이드</span></header><main>
-<p class="eyebrow">분리배출 가이드</p><h1>우리 동네 규칙 비교</h1><p class="intro">같은 물건도 지역에 따라 배출 요일이 달라요. 두 지역의 안내를 비교해 보세요.</p>
-<section class="notice"><strong>서울 25개 구 배출 규칙</strong><p>지역 자료는 구청 안내를 바탕으로 정리한 내용이에요. 자료 확인일을 살펴보고 최신 안내도 확인해 주세요.</p></section>
-<section class="chooser box" aria-labelledby="select-title"><h2 id="select-title">어느 동네를 비교할까요?</h2><p class="caption">비교 지역을 바꿔도 저장된 기본 지역과 알림 설정은 바뀌지 않아요.</p><div class="fields"><label>기준 지역<select id="first"></select></label><label id="first-zone-wrap" hidden>기준 지역 관리구역<select id="first-zone"></select></label><label>비교 지역<select id="second"></select></label><label id="second-zone-wrap" hidden>비교 지역 관리구역<select id="second-zone"></select></label></div></section>
-<section aria-labelledby="result-title"><div class="result-head"><div><p class="eyebrow">종류별 배출 안내</p><h2 id="result-title">두 동네 나란히 보기</h2></div></div><p class="caption">단독주택·빌라 등 일반주택 안내를 기준으로 해요.</p><div id="results" aria-live="polite"></div></section>
-<section class="notice"><strong>내 건물의 수거 규칙도 확인해 주세요</strong><p>아파트와 큰 건물은 단지 또는 계약 업체의 일정이 따로 있을 수 있어요. 공휴일과 실제 배출 가능 여부는 최신 구청 공지를 확인해 주세요.</p></section>
-</main><footer>아름다운 세상 · 분리배출 가이드</footer></div></body></html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>지역 비교 · 가이드</title>
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../guide.css">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="app">
+  <header class="top"><a class="back" href="../rules.html" aria-label="공식 규칙과 기준일로 돌아가기"><span class="ico" data-ico="back" data-scale="3"></span></a><h1>지역 비교</h1></header>
+  <main class="screen compare-screen">
+    <p class="intro">같은 물건도 지역에 따라 배출 요일이 달라요. 두 지역의 안내를 비교해 보세요.</p>
+    <section class="notice"><strong>서울 25개 구 배출 규칙</strong><p>지역 자료는 구청 안내를 바탕으로 정리한 내용이에요. 자료 확인일을 살펴보고 최신 안내도 확인해 주세요.</p></section>
+    <section class="chooser card pbox" aria-labelledby="select-title">
+      <h2 class="sec" id="select-title">어느 동네를 비교할까요?</h2>
+      <p class="caption">비교 지역을 바꿔도 저장된 기본 지역과 알림 설정은 바뀌지 않아요.</p>
+      <div class="fields">
+        <label class="field"><span>기준 지역</span><select id="first"></select></label>
+        <label class="field" id="first-zone-wrap" hidden><span>기준 지역 관리구역</span><select id="first-zone"></select></label>
+        <label class="field"><span>비교 지역</span><select id="second"></select></label>
+        <label class="field" id="second-zone-wrap" hidden><span>비교 지역 관리구역</span><select id="second-zone"></select></label>
+      </div>
+    </section>
+    <section aria-labelledby="result-title"><h2 class="sec" id="result-title">두 동네 나란히 보기</h2><p class="caption">단독주택·빌라 등 일반주택 안내를 기준으로 해요.</p><div id="results" aria-live="polite"></div></section>
+    <section class="notice"><strong>내 건물의 수거 규칙도 확인해 주세요</strong><p>아파트와 큰 건물은 단지 또는 계약 업체의 일정이 따로 있을 수 있어요. 공휴일과 실제 배출 가능 여부는 최신 구청 공지를 확인해 주세요.</p></section>
+  </main>
+  <nav class="tabbar" aria-label="메뉴">
+    <a href="../../home/"><span class="ico" data-ico="cam"></span>홈</a>
+    <a href="../index.html" class="on" aria-current="page"><span class="ico" data-ico="book"></span>가이드</a>
+    <a href="../../town/dist/"><span class="ico" data-ico="house"></span>우리 동네</a>
+    <a href="../../settings/"><span class="ico" id="settings-icon" data-ico="house"></span>설정</a>
+  </nav>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
