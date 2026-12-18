@@ -9,6 +9,7 @@ import type { RegionalRuleRecord } from "@/domain/kb";
 import { appendEvent, db, migrateV2ToV3 } from "./db";
 import { findRegionalRule, loadRegionalRules, type RegionalRulesBundle } from "./regionalRules";
 import { useAppStore } from "./featureRegistry";
+import { ENABLE_LEGACY_EXTRAS } from "./legacyExtras";
 
 export interface AppDataSnapshot {
   ready: boolean;
@@ -160,6 +161,7 @@ export const AppDataProvider: React.FC<{ children: React.ReactNode }> = ({ child
           inFlightAchRef.current.delete(a.id);
         }
       }
+      if (!ENABLE_LEGACY_EXTRAS) return;
       if (newlyUnlocked.length === 1) {
         showToast(`도전과제 달성: ${newlyUnlocked[0].name} (${newlyUnlocked[0].reward})`);
       } else if (newlyUnlocked.length > 1) {

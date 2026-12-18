@@ -184,7 +184,7 @@ export function createVillageActorDirector() {
       speed: 0.052,
       state: "walk",
       stateTimer: 4.5,
-      emote: "💧",
+      emote: null,
       speech: "오늘도 반짝이는 마을 산책 중!",
       speechTimer: 3.4,
       bobPhase: 0,
@@ -209,7 +209,7 @@ export function createVillageActorDirector() {
       speed: 0.058,
       state: "walk",
       stateTimer: 4.8,
-      emote: "⭐",
+      emote: null,
       speech: null,
       speechTimer: 0,
       bobPhase: 2.1,
@@ -286,8 +286,8 @@ export function createVillageActorDirector() {
         b.facing = a.x >= b.x ? 1 : -1;
         a.speech = lineA;
         b.speech = lineB;
-        a.emote = "♻️";
-        b.emote = "✨";
+        a.emote = null;
+        b.emote = null;
         a.speechTimer = 4.4;
         b.speechTimer = 4.4;
       }
@@ -296,7 +296,7 @@ export function createVillageActorDirector() {
     return actors;
   }
 
-  function speak(actorId: VillageActor["id"], text: string, emote = "💬", durationSec = 4.8) {
+  function speak(actorId: VillageActor["id"], text: string, emote: string | null = null, durationSec = 4.8) {
     const target = actors.find((a) => a.id === actorId);
     if (!target) return;
     target.speech = text;
@@ -310,7 +310,7 @@ export function createVillageActorDirector() {
     actors.forEach((a, idx) => {
       a.state = "celebrate";
       a.stateTimer = 5.0;
-      a.emote = "⭐";
+      a.emote = null;
       a.speech = idx === 0 ? `와! ${charmName}이 뿅 생겼어!` : "반짝반짝 너무 귀여워!";
       a.speechTimer = 4.8;
       a.targetX = clamp(tx + (idx === 0 ? -0.14 : 0.14), 0.18, 0.66);
@@ -336,8 +336,8 @@ export function createVillageActorDirector() {
     b.facing = -1;
     a.speech = lineA;
     b.speech = lineB;
-    a.emote = "💬";
-    b.emote = "✨";
+    a.emote = null;
+    b.emote = null;
     a.speechTimer = 4.6;
     b.speechTimer = 4.6;
   }
@@ -362,7 +362,7 @@ export function replyAsVillageCharacter(
   if (UNSAFE_CHAT_PATTERN.test(q)) {
     return {
       reply: "따뜻하고 안전한 이야기로 함께 나눠요!",
-      emote: "🛡️",
+      emote: "",
       blocked: true,
     };
   }
@@ -374,7 +374,7 @@ export function replyAsVillageCharacter(
   if (/안녕|반가|하이|이름/.test(q)) {
     return {
       reply: `안녕! 난 ${name}이야. 지금 ${stage}단계 마을에서 분리배출 ${completedDisposals}회를 함께 지키는 중이야!`,
-      emote: "👋",
+      emote: "",
       blocked: false,
     };
   }
@@ -383,7 +383,7 @@ export function replyAsVillageCharacter(
       reply: isPet
         ? `캔돌이랑 풀밭 순찰 중이야! 화면을 드래그하거나 확대해서 우리 구경해 봐!`
         : `페트링이랑 반짝이는 자원 보물 찾는 중! 휠이나 버튼으로 가까이 당겨봐도 좋아!`,
-      emote: "✨",
+      emote: "",
       blocked: false,
     };
   }
@@ -392,20 +392,20 @@ export function replyAsVillageCharacter(
       reply: isPet
         ? `비우고 → 헹구고 → 라벨 떼고 → 찌그러뜨리기! 완료하면 도트 3D 친구가 뿅 생겨!`
         : `캔은 안쪽 헹구고 이물질 빼서 납작하게! 배출 완료하면 마을에 별이 팡 터져!`,
-      emote: "♻️",
+      emote: "",
       blocked: false,
     };
   }
   if (/마을|단계|성장|어때|멋|귀여|칭찬|고마/.test(q)) {
     return {
       reply: `고마워! ${recentItem ? `${recentItem} ` : ""}분리배출 덕분에 지금 ${stage}단계(${completedDisposals}회)까지 화사해졌어!`,
-      emote: "💚",
+      emote: "",
       blocked: false,
     };
   }
   return {
     reply: `${name}가 잘 들었어! ${spec} 분리배출이나 지금 ${stage}단계 마을 얘기를 더 물어봐 줘!`,
-    emote: "😊",
+    emote: "",
     blocked: false,
   };
 }

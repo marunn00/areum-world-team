@@ -1,8 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useAppStore } from "@/core/featureRegistry";
+import { ENABLE_LEGACY_EXTRAS } from "@/core/legacyExtras";
 import { useAppData } from "@/core/useAppData";
+import { useAwRecords, useAwRegion } from "@/core/useAwStorage";
 import { appendEvent, updatePrefs } from "@/core/db";
 import { ACHIEVEMENTS } from "@/domain/achievements";
+import type { AwSummary } from "@/domain/awData";
 import { imageFileToDotArt, STARTER_DOT_ITEMS } from "@/domain/dotArt";
 import { CATS } from "@/domain/kb";
 import {
@@ -55,29 +58,12 @@ const DotArtSvg: React.FC<{ item: DotArtItem }> = ({ item }) => {
   );
 };
 
-const RoomSection: React.FC<{ spatial: RegionSpatialData }> = ({ spatial }) => {
-  const { prefs, events, derived } = useAppData();
+const LegacyExtras: React.FC = () => {
+  const { prefs, derived } = useAppData();
   const showToast = useAppStore((s) => s.showToast);
-  const setTab = useAppStore((s) => s.setTab);
-  const setLearnSeg = useAppStore((s) => s.setLearnSeg);
   const dotInputRef = useRef<HTMLInputElement>(null);
   const [dotBusy, setDotBusy] = useState(false);
   const [guideSheet, setGuideSheet] = useState<"dot" | "grad" | null>(null);
-
-  const village = useMemo(() => computeVillageGrowth(events), [events]);
-  const eco = useMemo(() => computeEcoImpact(events), [events]);
-  const recentCharms = useMemo(() => {
-    const out: Array<{ id: string; item: string; category: CategoryId }> = [];
-    for (let i = events.length - 1; i >= 0 && out.length < 5; i--) {
-      const ev = events[i];
-      if (ev.type === "LABEL_CONFIRMED") {
-        const cat = (ev.payload as { category?: CategoryId }).category ?? "pet";
-        const scanId = (ev.payload as { scanId?: string }).scanId ?? ev.id;
-        out.push({ id: scanId, item: CATS[cat]?.name ?? "재활용품", category: cat });
-      }
-    }
-    return out;
-  }, [events]);
   const dotItems = prefs.dotItems ?? [];
 
   const cats = Object.keys(derived.mastery) as CategoryId[];
@@ -108,7 +94,7 @@ const RoomSection: React.FC<{ spatial: RegionSpatialData }> = ({ spatial }) => {
   const confirmGrad = async (c: CategoryId) => {
     await updatePrefs({ graduatedConfirmed: { ...prefs.graduatedConfirmed, [c]: Date.now() } });
     await appendEvent("MASTERY_STAGE_CHANGED", { category: c, prevStage: 3, nextStage: 4 });
-    showToast(`${catName(c)} 친구가 졸업했어요! 🎓`);
+    showToast(`${catName(c)} 친구가 졸업했어요!`);
   };
 
   const resume = async (c: CategoryId) => {
@@ -119,122 +105,9 @@ const RoomSection: React.FC<{ spatial: RegionSpatialData }> = ({ spatial }) => {
     showToast(`${catName(c)} 친구와 다시 연습해요.`);
   };
 
-  const maxCatCo2 = Math.max(1, ...eco.byCategory.map((b) => b.co2SavedG));
 
   return (
     <>
-      {/* 구조도 기능 13: 3D 입체 디오라마 + 60fps 픽셀 게임 + 지구이/꾸미기 모달 + 하단 부착 성장 게이지 */}
-      <VillageUnifiedStage
-        actualStage={village.stage}
-        completedDisposals={village.completedDisposals}
-        recentCharms={recentCharms}
-        villageGrowth={village}
-      />
-
-      {/* 내 마을 탭 통합: 감각적 ~역 검색 · 물건 모형 주변 수거함 지도 */}
-      <NearbyDropoffMap spatial={spatial} />
-
-      {/* 환경 보호 효과 극명 시각화 */}
-      <div className="card" aria-label="환경 보호 효과 요약">
-        <h2 className="card-h">
-          <span>내가 만든 환경 보호 효과</span>
-          <span className="pill ok">생태 회복 {eco.ecoRecoveryPct}%</span>
-        </h2>
-        <p className="sub-text" style={{ marginTop: 0 }}>
-          확정한 분리배출이 줄인 탄소·매립 쓰레기·전력을 한눈에 보여줘요.
-        </p>
-        <div className="eco-impact-grid">
-          <div className="eco-stat-card">
-            <small>CO₂ 감축량</small>
-            <b>{eco.co2SavedKg.toFixed(2)} kg</b>
-            <span>소나무 {eco.pineTreeDaysEq}일 흡수량</span>
-          </div>
-          <div className="eco-stat-card">
-            <small>매립지 절감</small>
-            <b>{eco.landfillSavedG >= 1000 ? `${(eco.landfillSavedG / 1000).toFixed(2)} kg` : `${eco.landfillSavedG} g`}</b>
-            <span>자원순환 회수 무게</span>
-          </div>
-          <div className="eco-stat-card">
-            <small>절약 전력</small>
-            <b>{eco.energySavedWh.toLocaleString()} Wh</b>
-            <span>스마트폰 약 {eco.phoneChargesEq}회 충전</span>
-          </div>
-          <div className="eco-stat-card">
-            <small>마을 생태 지수</small>
-            <b>{eco.ecoRecoveryPct}%</b>
-            <span>완료 배출 {eco.completedDisposals}건 기준</span>
-          </div>
-        </div>
-
-        {eco.byCategory.length > 0 ? (
-          <div style={{ marginTop: 12, display: "grid", gap: 6 }}>
-            <div className="tiny" style={{ fontWeight: 700 }}>품목별 탄소 감축 기여</div>
-            {eco.byCategory.slice(0, 5).map((b) => {
-              const pct = Math.max(8, Math.round((b.co2SavedG / maxCatCo2) * 100));
-              return (
-                <div key={b.category} style={{ display: "grid", gap: 3 }}>
-                  <div className="row nowrap" style={{ fontSize: 12.5 }}>
-                    <span className="sp">
-                      {CATS[b.category]?.icon ?? "♻️"} {catName(b.category)} ({b.count}건)
-                    </span>
-                    <b>-{b.co2SavedG} g CO₂</b>
-                  </div>
-                  <div className="meter" style={{ height: 7 }} aria-hidden="true">
-                    <i style={{ width: `${pct}%` }} />
-                  </div>
-                </div>
-              );
-            })}
-          </div>
-        ) : (
-          <div className="caution-box" style={{ marginTop: 10 }}>
-            아직 완료한 배출이 없어요. 첫 품목을 <b>배출했어요</b>로 확정하면 실시간으로 탄소 감축과 3D 마을이 살아나요.
-          </div>
-        )}
-
-        <div className="row" style={{ marginTop: 12 }}>
-          <button
-            type="button"
-            className="btn pri sp"
-            onClick={() => setTab("home")}
-          >
-            분리배출하고 마을 키우기 →
-          </button>
-        </div>
-        <p className="tiny" style={{ marginTop: 8, marginBottom: 0 }}>{eco.sourceNote}</p>
-      </div>
-
-      {/* 하단 통합: 도감 및 도움말 (입체 도감 · 퀴즈 · 사진 도트 아이템 수집 · 졸업식 및 마당 졸업 도우미) */}
-      <div className="card" aria-label="도감 및 도움말">
-        <h2 className="card-h">
-          <span>도감 및 도움말</span>
-          <span className="pill">모음 4종</span>
-        </h2>
-        <div className="room-guide-links">
-          <button
-            type="button"
-            className="btn"
-            style={{ justifyContent: "space-between", width: "100%", minHeight: 46 }}
-            onClick={() => {
-              setLearnSeg("book");
-              setTab("learn");
-            }}
-          >
-            <span>📖 품목별 가이드 · 입체 도감 (부품 분해·예외)</span>
-            <span aria-hidden="true">▸</span>
-          </button>
-          <button
-            type="button"
-            className="btn"
-            style={{ justifyContent: "space-between", width: "100%", minHeight: 46 }}
-            onClick={() => {
-              setLearnSeg("quiz");
-              setTab("learn");
-            }}
-          >
-            <span>🎮 분리배출 퀴즈 · 미니게임 3종 · 오답 전시관</span>
-            <span aria-hidden="true">▸</span>
-          </button>
           <button
             type="button"
             className="btn"
@@ -242,7 +115,7 @@ const RoomSection: React.FC<{ spatial: RegionSpatialData }> = ({ spatial }) => {
             aria-haspopup="dialog"
             onClick={() => setGuideSheet("dot")}
           >
-            <span>🖼️ 사진 도트 아이템 수집 ({STARTER_DOT_ITEMS.length + dotItems.length}개)</span>
+            <span>사진 도트 아이템 수집 ({STARTER_DOT_ITEMS.length + dotItems.length}개)</span>
             <span aria-hidden="true">▸</span>
           </button>
           <button
@@ -253,13 +126,11 @@ const RoomSection: React.FC<{ spatial: RegionSpatialData }> = ({ spatial }) => {
             onClick={() => setGuideSheet("grad")}
           >
             <span>
-              🎓 졸업식 · 마당 졸업 도우미 ({graduated.length}명
+              졸업식 · 마당 졸업 도우미 ({graduated.length}명
               {mastered.length > 0 ? ` · 준비 ${mastered.length}` : ""})
             </span>
             <span aria-hidden="true">▸</span>
           </button>
-        </div>
-      </div>
 
       {/* 사진 도트 아이템 수집 모달 (EXIF 자동 제거 유지) */}
       <BottomSheet
@@ -290,7 +161,6 @@ const RoomSection: React.FC<{ spatial: RegionSpatialData }> = ({ spatial }) => {
               style={{
                 background: "var(--cream)",
                 border: "1px solid var(--line)",
-                borderRadius: 10,
                 padding: 8,
                 display: "flex",
                 flexDirection: "column",
@@ -313,7 +183,6 @@ const RoomSection: React.FC<{ spatial: RegionSpatialData }> = ({ spatial }) => {
               style={{
                 background: "#fff",
                 border: "1px solid var(--line)",
-                borderRadius: 10,
                 padding: 8,
                 display: "flex",
                 flexDirection: "column",
@@ -335,7 +204,6 @@ const RoomSection: React.FC<{ spatial: RegionSpatialData }> = ({ spatial }) => {
             style={{
               background: "transparent",
               border: "1.5px dashed var(--line)",
-              borderRadius: 10,
               padding: 8,
               minHeight: 78,
               display: "flex",
@@ -372,7 +240,7 @@ const RoomSection: React.FC<{ spatial: RegionSpatialData }> = ({ spatial }) => {
               mastered.map((c) => (
                 <div key={c} className="row nowrap" style={{ minHeight: 44, marginBottom: 6 }}>
                   <div className="sp">
-                    <b>{CATS[c].icon} {CATS[c].name}</b>
+                    <b>{CATS[c].name}</b>
                     <div className="tiny">혼자서도 잘해요. 졸업을 확정할까요?</div>
                   </div>
                   <button type="button" className="btn pri" onClick={() => void confirmGrad(c)}>졸업 확정하기</button>
@@ -388,7 +256,7 @@ const RoomSection: React.FC<{ spatial: RegionSpatialData }> = ({ spatial }) => {
               graduated.map((c) => (
                 <div key={c} className="row nowrap" style={{ minHeight: 44, marginBottom: 6 }}>
                   <div className="sp">
-                    <b>🎓 {CATS[c].name}</b>
+                    <b>{CATS[c].name}</b>
                     <div className="tiny">마당에서 쉬는 중</div>
                   </div>
                   <button type="button" className="btn" onClick={() => void resume(c)}>다시 연습하기</button>
@@ -424,7 +292,7 @@ const AchievementSection: React.FC = () => {
               </div>
               <div className="tiny">{masked ? "숨겨진 도전과제예요. 달성하면 조건이 공개돼요." : a.condition}</div>
               <div className="tiny">달성률 {a.rarityEst}</div>
-              <div className="tiny">🎁 {a.reward}</div>
+              <div className="tiny">{a.reward}</div>
             </div>
           );
         })}
@@ -433,11 +301,105 @@ const AchievementSection: React.FC = () => {
   );
 };
 
+const RoomSection: React.FC<{ aw: AwSummary }> = ({ aw }) => {
+  const village = useMemo(() => computeVillageGrowth(aw.disposals), [aw.disposals]);
+  const eco = useMemo(() => computeEcoImpact(aw.items.map((i) => i.cat), aw.disposals), [aw]);
+  const maxCatCo2 = Math.max(1, ...eco.byCategory.map((b) => b.co2SavedG));
+
+  return (
+    <>
+      <VillageUnifiedStage key={aw.isDemo ? "demo" : "real"} aw={aw} villageGrowth={village} />
+
+      <div className="card" aria-label="환경 보호 효과 요약">
+        <h2 className="card-h">
+          <span>내가 만든 환경 보호 효과</span>
+          <span className="pill ok">생태 회복 {eco.ecoRecoveryPct}%</span>
+        </h2>
+        <p className="sub-text" style={{ marginTop: 0 }}>
+          홈에서 [배출 완료]를 누른 기록이 줄인 탄소·매립 쓰레기·전력을 한눈에 보여줘요.
+        </p>
+        <div className="eco-impact-grid">
+          <div className="eco-stat-card">
+            <small>CO₂ 감축량</small>
+            <b>{eco.co2SavedKg.toFixed(2)} kg</b>
+            <span>소나무 {eco.pineTreeDaysEq}일 흡수량</span>
+          </div>
+          <div className="eco-stat-card">
+            <small>매립지 절감</small>
+            <b>{eco.landfillSavedG >= 1000 ? `${(eco.landfillSavedG / 1000).toFixed(2)} kg` : `${eco.landfillSavedG} g`}</b>
+            <span>자원순환 회수 무게</span>
+          </div>
+          <div className="eco-stat-card">
+            <small>절약 전력</small>
+            <b>{eco.energySavedWh.toLocaleString()} Wh</b>
+            <span>스마트폰 약 {eco.phoneChargesEq}회 충전</span>
+          </div>
+          <div className="eco-stat-card">
+            <small>마을 생태 지수</small>
+            <b>{eco.ecoRecoveryPct}%</b>
+            <span>완료 배출 {eco.completedDisposals}건 기준</span>
+          </div>
+        </div>
+
+        {eco.byCategory.length > 0 ? (
+          <div style={{ marginTop: 12, display: "grid", gap: 6 }}>
+            <div className="tiny" style={{ fontWeight: 700 }}>품목별 탄소 감축 기여</div>
+            {eco.byCategory.slice(0, 5).map((b) => {
+              const pct = Math.max(8, Math.round((b.co2SavedG / maxCatCo2) * 100));
+              return (
+                <div key={b.category} style={{ display: "grid", gap: 3 }}>
+                  <div className="row nowrap" style={{ fontSize: 12.5 }}>
+                    <span className="sp">
+                      {catName(b.category)} ({b.count}건)
+                    </span>
+                    <b>-{b.co2SavedG} g CO₂</b>
+                  </div>
+                  <div className="meter" style={{ height: 7 }} aria-hidden="true">
+                    <i style={{ width: `${pct}%` }} />
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="caution-box" style={{ marginTop: 10 }}>
+            아직 완료한 배출이 없어요. 홈에서 첫 품목을 <b>배출 완료</b>로 남기면 마을이 자라요.
+          </div>
+        )}
+
+        <div className="row" style={{ marginTop: 12 }}>
+          <a className="btn pri sp" href="../../home/">
+            분리배출하고 마을 키우기 →
+          </a>
+        </div>
+        <p className="tiny" style={{ marginTop: 8, marginBottom: 0 }}>{eco.sourceNote}</p>
+      </div>
+
+      <div className="card" aria-label="도감 및 도움말">
+        <h2 className="card-h">
+          <span>도감 및 도움말</span>
+        </h2>
+        <div className="room-guide-links">
+          <a
+            className="btn"
+            style={{ justifyContent: "space-between", width: "100%", minHeight: 46 }}
+            href="../../guide/catalog.html"
+          >
+            <span>품목별 가이드 · 입체 도감 (부품 분해·예외)</span>
+            <span aria-hidden="true">▸</span>
+          </a>
+          {ENABLE_LEGACY_EXTRAS && <LegacyExtras />}
+        </div>
+      </div>
+    </>
+  );
+};
+
 const RoomTab: React.FC = () => {
-  const { publicRule } = useAppData();
   const seg = useAppStore((s) => s.roomSeg);
   const setSeg = useAppStore((s) => s.setRoomSeg);
-  const steamOn = useAppStore((s) => s.flags.steamAchievements);
+  const aw = useAwRecords();
+  const region = useAwRegion();
   const [dropoffBundle, setDropoffBundle] = useState<DropoffBundleJson | null>(null);
 
   useEffect(() => {
@@ -446,13 +408,13 @@ const RoomTab: React.FC = () => {
     });
   }, []);
 
-  const spatial = useMemo(
-    () => resolveRegionSpatialData(publicRule, dropoffBundle),
-    [publicRule, dropoffBundle],
+  const spatial = useMemo<RegionSpatialData>(
+    () => resolveRegionSpatialData({ id: region.ruleId, sido: region.sido, sigungu: region.sigungu }, dropoffBundle),
+    [region, dropoffBundle],
   );
 
-  const visibleSegs = steamOn ? SEGS : SEGS.filter((s) => s.id !== "ach");
-  const activeSeg = !steamOn && seg === "ach" ? "room" : seg;
+  const visibleSegs = ENABLE_LEGACY_EXTRAS ? SEGS : SEGS.filter((s) => s.id !== "ach");
+  const activeSeg = !ENABLE_LEGACY_EXTRAS && seg === "ach" ? "room" : seg;
   return (
     <div>
       <div className="seg-bar" role="tablist">
@@ -470,9 +432,9 @@ const RoomTab: React.FC = () => {
           </button>
         ))}
       </div>
-      {activeSeg === "room" && <RoomSection spatial={spatial} />}
-      {activeSeg === "map" && <NearbyDropoffMap spatial={spatial} />}
-      {activeSeg === "ach" && <AchievementSection />}
+      {activeSeg === "room" && <RoomSection aw={aw} />}
+      {activeSeg === "map" && <NearbyDropoffMap spatial={spatial} regionDemo={region.isDemo} />}
+      {ENABLE_LEGACY_EXTRAS && activeSeg === "ach" && <AchievementSection />}
     </div>
   );
 };

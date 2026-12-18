@@ -1,4 +1,4 @@
-import type { CategoryId, DomainEvent } from "./schemas";
+import type { CategoryId } from "./schemas";
 
 export interface VillageGrowthState {
   completedDisposals: number;
@@ -64,18 +64,10 @@ const STAGE_THRESHOLDS: ReadonlyArray<{
 ];
 
 /**
- * Computes village growth strictly from completed disposals (`LABEL_CONFIRMED`).
- * Scanning or searching alone (`SCAN_RECORDED`) never advances the village.
+ * Computes village growth strictly from completed disposals (one `aw.records` entry = one disposal).
+ * Scanning or searching alone never advances the village.
  */
-export function computeVillageGrowth(events: readonly DomainEvent[]): VillageGrowthState {
-  const confirmedScans = new Set<string>();
-  for (const ev of events) {
-    if (ev.type === "LABEL_CONFIRMED") {
-      confirmedScans.add(ev.payload.scanId);
-    }
-  }
-  const completedDisposals = confirmedScans.size;
-
+export function computeVillageGrowth(completedDisposals: number): VillageGrowthState {
   let current = STAGE_THRESHOLDS[0];
   let next: (typeof STAGE_THRESHOLDS)[number] | null = STAGE_THRESHOLDS[1];
   for (let i = 0; i < STAGE_THRESHOLDS.length; i++) {
@@ -98,23 +90,16 @@ export function computeVillageGrowth(events: readonly DomainEvent[]): VillageGro
 }
 
 /**
- * Computes deterministic environmental protection impact from confirmed disposals.
- * Deduplicates by scanId (latest confirmed category wins) so repeated clicks never double-count.
+ * Computes deterministic environmental protection impact from the categories of every disposed item.
+ * `completedDisposals` is the number of disposal records, not of items.
  */
-export function computeEcoImpact(events: readonly DomainEvent[]): EcoImpactSummary {
-  const confirmedByScan = new Map<string, CategoryId>();
-  for (const ev of events) {
-    if (ev.type === "LABEL_CONFIRMED") {
-      confirmedByScan.set(ev.payload.scanId, ev.payload.category);
-    }
-  }
-
+export function computeEcoImpact(itemCategories: readonly CategoryId[], completedDisposals: number): EcoImpactSummary {
   const counts = new Map<CategoryId, { count: number; co2G: number; landfillG: number }>();
   let totalCo2G = 0;
   let totalLandfillG = 0;
   let totalWh = 0;
 
-  for (const cat of confirmedByScan.values()) {
+  for (const cat of itemCategories) {
     const f = ECO_FACTORS[cat] ?? ECO_FACTORS.general;
     totalCo2G += f.co2G;
     totalLandfillG += f.weightG;
@@ -136,7 +121,6 @@ export function computeEcoImpact(events: readonly DomainEvent[]): EcoImpactSumma
     }))
     .sort((a, b) => b.co2SavedG - a.co2SavedG);
 
-  const completedDisposals = confirmedByScan.size;
   const co2SavedKg = Math.round((totalCo2G / 1000) * 100) / 100;
   // 30년생 소나무 1그루 연간 CO2 흡수량 약 6.6kg -> 일일 약 18.08g 환산
   const pineTreeDaysEq = Math.round(totalCo2G / 18.08);

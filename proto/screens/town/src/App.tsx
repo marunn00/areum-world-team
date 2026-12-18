@@ -3,6 +3,7 @@ import { MotionConfig } from "framer-motion";
 import { AppDataProvider } from "./core/useAppData";
 import { useAppStore } from "./core/featureRegistry";
 import { ErrorBoundary } from "./shared/components/ErrorBoundary";
+import { AppLogo, TabBar } from "./shared/chrome/AppChrome";
 
 const RoomTab = React.lazy(() => import("./features/room"));
 
@@ -25,10 +26,8 @@ export const App: React.FC = () => (
           <header className="app-header">
             <div className="hd-inner">
               <div className="brand">
-                <div style={{ minWidth: 0 }}>
-                  <div className="brand-title">우리 동네</div>
-                  <div className="brand-sub">내 마을 · 3D 디오라마와 픽셀 마을</div>
-                </div>
+                <AppLogo />
+                <h1 className="brand-title">우리 동네</h1>
               </div>
             </div>
           </header>
@@ -37,6 +36,7 @@ export const App: React.FC = () => (
               <RoomTab />
             </Suspense>
           </main>
+          <TabBar />
           <Toast />
         </div>
       </AppDataProvider>

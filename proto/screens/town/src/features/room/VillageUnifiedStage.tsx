@@ -6,7 +6,6 @@ import { DECOR, isDecorUnlocked, type DecorItem } from "@/domain/achievements";
 import {
   askJiguAgent,
   computeTown8Stage,
-  countConfirmedCategories,
   evolutionFormFor,
   JIGU_KB,
   proactiveJiguLine,
@@ -27,13 +26,13 @@ import {
   type WeatherData,
   type WeatherMode,
 } from "@/domain/liveWorld";
+import { DEMO_TOWN_LEVEL, type AwSummary } from "@/domain/awData";
 import type { CategoryId, UserPrefs } from "@/domain/schemas";
 import type { VillageGrowthState } from "@/domain/villageGrowth";
 import { clampTownLevel, type TownLevel8 } from "@/domain/villageShowcase";
 import { lazy3D } from "@/shared/components/Lazy3D";
-import { CharSprite } from "@/shared/pixel/sprites";
+import { CharSprite, hasItemSprite, ItemSprite } from "@/shared/pixel/sprites";
 import { BottomSheet } from "@/shared/ui/BottomSheet";
-import type { VillageCharmRecord } from "./Village3DStage";
 
 const Village3DDioramaStage = lazy3D(
   () => import("./Village3DDioramaStage").then((m) => m.Village3DDioramaStage),
@@ -88,19 +87,15 @@ const TIME_ORDER: TimeMode[] = ["auto", "morning", "day", "sunset", "night"];
 const WEATHER_ORDER: WeatherMode[] = ["auto", "clear", "cloudy", "rain", "snow"];
 
 export interface VillageUnifiedStageProps {
-  actualStage: 1 | 2 | 3 | 4 | 5;
-  completedDisposals: number;
-  recentCharms: VillageCharmRecord[];
+  aw: AwSummary;
   villageGrowth: VillageGrowthState;
 }
 
-export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
-  completedDisposals,
-  villageGrowth,
-}) => {
-  const { prefs, events, unlocked } = useAppData();
+export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({ aw, villageGrowth }) => {
+  const completedDisposals = aw.disposals;
+  const { prefs, unlocked } = useAppData();
   const showToast = useAppStore((s) => s.showToast);
-  const setTab = useAppStore((s) => s.setTab);
+  const setRoomSeg = useAppStore((s) => s.setRoomSeg);
   const [decorHover, setDecorHover] = useState(false);
 
   const location = useLiveWorldStore((s) => s.location);
@@ -116,10 +111,8 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
   const refreshWeather = useLiveWorldStore((s) => s.refreshWeather);
 
   const [mode, setMode] = useState<StageMode>("3d");
-  // 테스트·첫 방문 화면에서는 Lv.8 화려한 완성 마을부터 보여주고 Lv.1까지 거꾸로 설명한다.
-  const [previewLevel, setPreviewLevel] = useState<TownLevel8 | null>(() =>
-    completedDisposals === 0 ? 8 : null,
-  );
+  // aw.records가 비어 있는 동안만 Lv.8 완성 마을을 시연용 예시로 보여준다. 상위에서 isDemo가 바뀌면 이 화면을 새로 만든다.
+  const [previewLevel, setPreviewLevel] = useState<TownLevel8 | null>(() => (aw.isDemo ? DEMO_TOWN_LEVEL : null));
   const [sheet, setSheet] = useState<ActiveSheet>(null);
   const [agentReply, setAgentReply] = useState<string | null>(null);
   const [agentJumpLocal, setAgentJumpLocal] = useState(false);
@@ -137,6 +130,8 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
   const [quizIdx, setQuizIdx] = useState(0);
   const [quizPicked, setQuizPicked] = useState<string | null>(null);
   const [quizScore, setQuizScore] = useState(0);
+  const [quizRetry, setQuizRetry] = useState(false);
+  const [quizFailed, setQuizFailed] = useState(false);
 
   const autoAttemptedRef = useRef(false);
 
@@ -158,7 +153,7 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
   const actualLevel = clampTownLevel(town8.level);
   const activeLevel = clampTownLevel(previewLevel ?? actualLevel);
   const evo = useMemo(() => evolutionFormFor(activeLevel), [activeLevel]);
-  const catCounts = useMemo(() => countConfirmedCategories(events), [events]);
+  const catCounts = aw.categoryCounts;
 
   const lat = location?.lat ?? 37.5665;
   const lon = location?.lon ?? 126.978;
@@ -249,17 +244,16 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
 
   const openQuizSheet = async () => {
     setSheet("quiz");
-    if (quizList.length === 0) {
-      try {
-        const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "/";
-        const res = await fetch(`${base.replace(/\/?$/, "/")}data/town/quiz.json`);
-        if (res.ok) {
-          const j = (await res.json()) as { questions?: TownQuizQuestion[] };
-          if (Array.isArray(j.questions)) setQuizList(j.questions);
-        }
-      } catch {
-        // fallback empty handled in UI
-      }
+    if (quizList.length > 0) return;
+    setQuizFailed(false);
+    try {
+      const base = (import.meta as unknown as { env?: { BASE_URL?: string } }).env?.BASE_URL ?? "/";
+      const res = await fetch(`${base.replace(/\/?$/, "/")}data/town/quiz.json`);
+      const j = res.ok ? ((await res.json()) as { questions?: TownQuizQuestion[] }) : null;
+      if (j && Array.isArray(j.questions) && j.questions.length > 0) setQuizList(j.questions);
+      else setQuizFailed(true);
+    } catch {
+      setQuizFailed(true);
     }
   };
 
@@ -281,6 +275,8 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
       : `시연·${WEATHER_LABELS[weatherMode]}`;
 
   const curQuiz = quizList[quizIdx % Math.max(1, quizList.length)];
+  const bookCats = new Set<CategoryId>(BOOK_8_ITEMS.map((b) => b.category));
+  const otherItems = [...new Set(aw.items.filter((i) => !bookCats.has(i.cat)).map((i) => i.name))];
   const filledBookCount = BOOK_8_ITEMS.filter((it) => (catCounts.get(it.category) ?? 0) > 0).length;
 
   const selectDecor = (d: DecorItem) => {
@@ -315,7 +311,6 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
         aria-expanded={sheet === "jigu"}
         title="지구이 대화 모달 열기"
       >
-        <span className="stage-jigu-icon" aria-hidden="true">🌍</span>
         <span className="stage-jigu-label">{evo.title}</span>
       </button>
 
@@ -352,7 +347,7 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
                     disabled={!open}
                     aria-label={`통 색깔 ${d.name}`}
                     aria-pressed={on}
-                    title={open ? d.name : `${d.name} (${d.reqDesc})`}
+                    title={open ? d.name : `${d.name} (잠김)`}
                     onClick={() => selectDecor(d)}
                   />
                 );
@@ -369,10 +364,10 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
                     className={`stage-hat-chip${on ? " on" : ""}`}
                     disabled={!open}
                     aria-pressed={on}
-                    title={open ? d.name : `${d.name} (${d.reqDesc})`}
+                    title={open ? d.name : `${d.name} (잠김)`}
                     onClick={() => selectDecor(d)}
                   >
-                    {open ? d.name : `🔒`}
+                    {open ? d.name : "잠김"}
                   </button>
                 );
               })}
@@ -380,7 +375,7 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
             <button
               type="button"
               className="btn sm pri"
-              style={{ width: "100%", fontSize: 11.5 }}
+              style={{ width: "100%", fontSize: 12 }}
               onClick={() => {
                 setDecorHover(false);
                 setSheet("decor");
@@ -398,7 +393,7 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
     <div className="stage-growth-strip" aria-label="내 마을 성장 게이지">
       <div className="stage-growth-head">
         <span className="stage-growth-title">
-          <span className="pill ok" style={{ fontSize: 11 }}>{villageGrowth.stageLabel}</span>
+          <span className="pill ok" style={{ fontSize: 12 }}>{villageGrowth.stageLabel}</span>
           <b>{villageGrowth.headline}</b>
         </span>
         <span className="tiny" style={{ margin: 0, whiteSpace: "nowrap" }}>
@@ -427,6 +422,7 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
           <span className="pill ok" style={{ fontWeight: 700 }}>
             {previewLevel !== null ? `시연 Lv.${activeLevel}` : `내 마을 Lv.${actualLevel}`}
           </span>
+          {aw.isDemo && <span className="pill">시연용 예시</span>}
           <span className="tiny" style={{ margin: 0, fontWeight: 700 }}>
             {evo.title}
           </span>
@@ -434,10 +430,10 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
             <button
               type="button"
               className="chip"
-              style={{ minHeight: 34, fontSize: 12 }}
+              style={{ minHeight: 44, fontSize: 12 }}
               onClick={() => setPreviewLevel(8)}
             >
-              ✨ Lv.8→1 시연
+              Lv.8→1 시연
             </button>
           )}
         </div>
@@ -445,34 +441,34 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
           <button
             type="button"
             className="chip"
-            style={{ minHeight: 36, fontSize: 12 }}
+            style={{ minHeight: 44, fontSize: 12 }}
             onClick={() => setSheet("location")}
             title="휴대폰 GPS 또는 동네 검색으로 현재 위치 바꾸기"
           >
-            📍 {locating ? "위치 확인 중…" : location ? location.label : "내 위치 찾기"}
+            {locating ? "위치 확인 중…" : location ? location.label : "내 위치 찾기"}
           </button>
           <button
             type="button"
             className="chip"
-            style={{ minHeight: 36, fontSize: 12 }}
+            style={{ minHeight: 44, fontSize: 12 }}
             onClick={cycleTime}
             title="시간대 전환 (실시간 / 아침 / 낮 / 노을 / 밤)"
           >
-            ☀️ {TIME_LABELS[timeMode]}
+            {TIME_LABELS[timeMode]}
           </button>
           <button
             type="button"
             className="chip"
-            style={{ minHeight: 36, fontSize: 12 }}
+            style={{ minHeight: 44, fontSize: 12 }}
             onClick={cycleWeather}
             title="날씨 전환 (실시간 / 맑음 / 흐림 / 비 / 눈)"
           >
-            🌤️ {weatherBadge}
+            {weatherBadge}
           </button>
         </div>
       </div>
 
-      {/* (1) 3D 입체 디오라마 + 2.5D 파노라마 + 픽셀 기능 동일 ↔ (2) 60fps 픽셀 게임 + 2.5D 파노라마 */}
+      {/* (1) 3D 입체 디오라마 + 2.5D 파노라마 + 픽셀 기능 동일 또는 (2) 60fps 픽셀 게임 + 2.5D 파노라마 */}
       <div className="unified-mode-bar two-col" role="tablist" aria-label="마을 시각화 모드 선택">
         {(
           [
@@ -555,7 +551,6 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
       <BottomSheet open={sheet === "jigu"} title={`${evo.title} · 분리수거 도우미`} onClose={() => setSheet(null)}>
         <div className="jigu-modal-body">
           <div className="jigu-speech-row" style={{ marginBottom: 10 }}>
-            <span className="jigu-avatar-badge" aria-hidden="true">🌍</span>
             <div className="jigu-speech-body">
               <div className="jigu-speech-head">
                 <b>{evo.title}</b>
@@ -574,10 +569,10 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
                     className="btn sm"
                     onClick={() => {
                       setSheet(null);
-                      setTab("local");
+                      setRoomSeg("map");
                     }}
                   >
-                    3D 동네 지도 열기
+                    수거함 지도 열기
                   </button>
                 </div>
               )}
@@ -644,8 +639,8 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
                     aria-pressed={on}
                     onClick={() => selectDecor(d)}
                   >
-                    <span>{open ? "" : "🔒 "}{d.name}</span>
-                    {!open && <span className="tiny" style={{ margin: 0, fontWeight: 400 }}>{d.reqDesc}</span>}
+                    <span>{d.name}</span>
+                    {!open && <span className="tiny" style={{ margin: 0, fontWeight: 400 }}>잠김</span>}
                   </button>
                 );
               })}
@@ -666,7 +661,7 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
           disabled={locating}
           onClick={() => void handleDetectGps()}
         >
-          {locating ? "휴대폰 GPS 확인 중…" : "📍 내 휴대폰 현재 위치 가져오기"}
+          {locating ? "휴대폰 GPS 확인 중…" : "내 휴대폰 현재 위치 가져오기"}
         </button>
         {locError && (
           <div className="caution-box" style={{ marginBottom: 10 }}>{locError}</div>
@@ -766,7 +761,7 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
           <div className="stage-loading" style={{ minHeight: 140 }}>주변 주민센터와 수거함을 찾고 있어요…</div>
         ) : binSites.length === 0 ? (
           <div className="caution-box">
-            주변 수거함 응답을 가져오지 못했어요. <b>내 위치 찾기</b>로 GPS를 다시 맞추거나 <b>배출 일정</b> 탭의 3D 지도를 열어 주세요.
+            주변 수거함 응답을 가져오지 못했어요. <b>내 위치 찾기</b>로 GPS를 다시 맞추거나 <b>수거함 지도</b> 탭을 열어 주세요.
           </div>
         ) : (
           <div style={{ display: "grid", gap: 8 }}>
@@ -790,10 +785,10 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
           style={{ width: "100%", minHeight: 44, marginTop: 12 }}
           onClick={() => {
             setSheet(null);
-            setTab("local");
+            setRoomSeg("map");
           }}
         >
-          배출 일정 · 3D 지적 지도에서 자세히 보기 →
+          수거함 지도에서 자세히 보기 →
         </button>
       </BottomSheet>
 
@@ -816,16 +811,48 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
                   <span className={`pill${cnt > 0 ? " ok" : ""}`}>{cnt > 0 ? `${cnt}회 완료` : "미수집"}</span>
                 </div>
                 <div className="tiny" style={{ margin: 0 }}>{it.tip}</div>
+                {cnt > 0 && (
+                  <div className="row" style={{ gap: 8, marginTop: 6, flexWrap: "wrap" }}>
+                    {(aw.itemNames.get(it.category) ?? []).map((name) => {
+                      const spr = aw.items.find((i) => i.cat === it.category && i.name === name)?.spr;
+                      return (
+                        <span key={name} className="row" style={{ gap: 4 }}>
+                          {spr && hasItemSprite(spr) && (
+                            <span style={{ width: 24, height: 24, display: "inline-block" }}>
+                              <ItemSprite name={spr} />
+                            </span>
+                          )}
+                          <b>{name}</b>
+                        </span>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             );
           })}
         </div>
+        {otherItems.length > 0 && (
+          <div className="caution-box" style={{ marginTop: 10 }}>
+            <b>그 밖에 배출한 품목</b>
+            <div className="tiny" style={{ margin: "4px 0 0" }}>{otherItems.join(" · ")}</div>
+          </div>
+        )}
       </BottomSheet>
 
       {/* 시트 5: 1분 퀴즈 */}
       <BottomSheet open={sheet === "quiz"} title="1분 분리배출 퀴즈" onClose={() => setSheet(null)}>
         {!curQuiz ? (
-          <div className="stage-loading" style={{ minHeight: 120 }}>퀴즈를 불러오고 있어요…</div>
+          quizFailed ? (
+            <div className="caution-box">
+              퀴즈를 불러오지 못했어요.
+              <button type="button" className="btn pri" style={{ width: "100%", marginTop: 10 }} onClick={() => void openQuizSheet()}>
+                다시 불러오기
+              </button>
+            </div>
+          ) : (
+            <div className="stage-loading" style={{ minHeight: 120 }}>퀴즈를 불러오고 있어요…</div>
+          )
         ) : (
           <div>
             <div className="row" style={{ justifyContent: "space-between", marginBottom: 8 }}>
@@ -853,7 +880,7 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
                     disabled={quizPicked !== null}
                     onClick={() => {
                       setQuizPicked(opt);
-                      if (opt === curQuiz.answer) setQuizScore((s) => s + 1);
+                      if (opt === curQuiz.answer && !quizRetry) setQuizScore((s) => s + 1);
                     }}
                   >
                     {BIN_OPTION_KO[opt] ?? opt}
@@ -866,6 +893,19 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
                 <b>{quizPicked === curQuiz.answer ? "정답이에요!" : "조금 아쉽네요!"}</b> {curQuiz.reason}
               </div>
             )}
+            {quizPicked && quizPicked !== curQuiz.answer && (
+              <button
+                type="button"
+                className="btn"
+                style={{ width: "100%", minHeight: 44, marginTop: 10 }}
+                onClick={() => {
+                  setQuizPicked(null);
+                  setQuizRetry(true);
+                }}
+              >
+                다시 풀기
+              </button>
+            )}
             {quizPicked && (
               <button
                 type="button"
@@ -873,6 +913,7 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({
                 style={{ width: "100%", minHeight: 44, marginTop: 10 }}
                 onClick={() => {
                   setQuizPicked(null);
+                  setQuizRetry(false);
                   setQuizIdx((i) => (i + 1) % quizList.length);
                 }}
               >

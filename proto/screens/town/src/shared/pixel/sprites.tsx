@@ -138,6 +138,8 @@ const ITEM_SPR: Record<string, { rows: string[]; pal: Record<string, string> }> 
 
 export type ItemSpriteKey = keyof typeof ITEM_SPR;
 
+export const hasItemSprite = (name: string): boolean => Object.hasOwn(ITEM_SPR, name);
+
 export const ItemSprite: React.FC<{ name: ItemSpriteKey }> = ({ name }) => {
   const def = ITEM_SPR[name] || ITEM_SPR.coffee;
   return (

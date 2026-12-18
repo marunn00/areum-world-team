@@ -159,12 +159,14 @@ export async function loadDropoffBundle(): Promise<DropoffBundleJson | null> {
   }
 }
 
+export type RegionKey = Pick<RegionalRuleRecord, "id" | "sido" | "sigungu">;
+
 export function resolveRegionSpatialData(
-  rule: RegionalRuleRecord | null,
+  rule: RegionKey,
   bundle: DropoffBundleJson | null
 ): RegionSpatialData {
-  const regionId = rule?.id ?? "서울특별시 관악구";
-  const label = rule ? `${rule.sido} ${rule.sigungu}` : "서울특별시 관악구 (예시)";
+  const regionId = rule.id;
+  const label = `${rule.sido} ${rule.sigungu}`;
   const profile = bundle?.regionProfiles[regionId];
 
   if (profile) {
@@ -182,8 +184,7 @@ export function resolveRegionSpatialData(
   }
 
   // Deterministic synthesis for any of the 198 sigungus using sido center + hash offset
-  const sido = rule?.sido ?? "서울특별시";
-  const sigungu = rule?.sigungu ?? "관악구";
+  const { sido, sigungu } = rule;
   const centers = bundle?.sidoCenters ?? FALLBACK_SIDO_CENTERS;
   const [baseLat, baseLon] = centers[sido] ?? [37.5665, 126.978];
   const s = hashSeed(regionId);

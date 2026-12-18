@@ -15,6 +15,8 @@ const FOCUSABLE_SEL =
 export const BottomSheet: React.FC<BottomSheetProps> = ({ open, title, onClose, children }) => {
   const panelRef = useRef<HTMLDivElement | null>(null);
   const openerRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
@@ -27,7 +29,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({ open, title, onClose, 
 
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
-        onClose();
+        onCloseRef.current();
         return;
       }
       if (e.key === "Tab" && panelRef.current) {
@@ -57,7 +59,7 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({ open, title, onClose, 
       window.removeEventListener("keydown", onKey);
       openerRef.current?.focus();
     };
-  }, [open, onClose]);
+  }, [open]);
 
   return (
     <AnimatePresence>
@@ -95,7 +97,6 @@ export const BottomSheet: React.FC<BottomSheetProps> = ({ open, title, onClose, 
               style={{
                 width: 44,
                 height: 5,
-                borderRadius: 99,
                 background: "var(--line)",
                 margin: "0 auto 12px",
                 cursor: "grab",

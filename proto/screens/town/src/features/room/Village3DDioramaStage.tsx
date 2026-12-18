@@ -44,10 +44,10 @@ export interface Village3DDioramaStageProps {
 }
 
 const LANDMARK_META: Record<LandmarkId, { label: string; minLv: number; tip: string }> = {
-  cottage: { label: "오두막", minLv: 1, tip: "🏠 따뜻한 우리 집 오두막! 배출 전 용기를 한 번 헹구면 재활용률이 올라가요." },
-  kiosk: { label: "수거함", minLv: 1, tip: "♻️ 동네 분리수거 스테이션! 투명페트·플라스틱·종이팩을 나눠 넣어 주세요." },
-  fountain: { label: "분수대", minLv: 5, tip: "⛲ 맑은 광장 분수대! 물기가 빠진 깨끗한 재활용품이 마을을 지켜요." },
-  windmill: { label: "풍차", minLv: 7, tip: "🌬️ 친환경 풍차 가동! 올바른 분리배출이 발전소 전력을 아껴줘요." },
+  cottage: { label: "오두막", minLv: 1, tip: "따뜻한 우리 집 오두막! 배출 전 용기를 한 번 헹구면 재활용률이 올라가요." },
+  kiosk: { label: "수거함", minLv: 1, tip: "동네 분리수거 스테이션! 투명페트·플라스틱·종이팩을 나눠 넣어 주세요." },
+  fountain: { label: "분수대", minLv: 5, tip: "맑은 광장 분수대! 물기가 빠진 깨끗한 재활용품이 마을을 지켜요." },
+  windmill: { label: "풍차", minLv: 7, tip: "친환경 풍차 가동! 올바른 분리배출이 발전소 전력을 아껴줘요." },
 };
 
 type CamPresetId = "overview" | "cottage" | "windmill" | "jigu";
@@ -303,7 +303,7 @@ export const Village3DDioramaStage: React.FC<Village3DDioramaStageProps> = ({
     if (!pendingVillageSpawn) return;
     onSelectPreviewLevel(null);
     dioramaRef.current?.triggerDisposalCelebrate(pendingVillageSpawn.category);
-    setHintText(`🎉 '${pendingVillageSpawn.item}' 배출 완료! 수거함 친구와 지구이가 함께 축하해요.`);
+    setHintText(`'${pendingVillageSpawn.item}' 배출 완료! 수거함 친구와 지구이가 함께 축하해요.`);
     setPendingVillageSpawn(null);
   }, [pendingVillageSpawn, setPendingVillageSpawn, onSelectPreviewLevel]);
 
@@ -337,7 +337,7 @@ export const Village3DDioramaStage: React.FC<Village3DDioramaStageProps> = ({
     const cat = DEMO_CATS[demoIdxRef.current % DEMO_CATS.length];
     demoIdxRef.current += 1;
     dioramaRef.current?.triggerDisposalCelebrate(cat);
-    setHintText("🎉 3D 수거함 친구가 뚜껑을 흔들며 지구이와 배출 축하를 시작했어요!");
+    setHintText("3D 수거함 친구가 뚜껑을 흔들며 지구이와 배출 축하를 시작했어요!");
   };
 
   return (
