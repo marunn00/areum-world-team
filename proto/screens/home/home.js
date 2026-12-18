@@ -250,7 +250,7 @@ async function playScan(turn) {
   document.querySelectorAll('.fly').forEach((f) => f.remove());
   const stage = $('.scan'), img = $('img', stage);
   await img.decode().catch(() => {});
-  const lines = ['쓰레기를 찾는 중…', '재질을 살펴보는 중…', '조금만 기다려 줘'];
+  const lines = ['분리배출 판별 중…', '재질을 살펴보는 중…', '조금만 기다려 줘'];
   for (let i = 0; turn === scanTurn && !stage.classList.contains('found'); i++) { $('.dex-say', stage).textContent = lines[Math.min(2, Math.floor(i / 3))]; await wait(1400); }
 }
 const DEX = Object.keys(ITEMS);
@@ -383,7 +383,7 @@ const VIEWS = {
   camera: () => `${head('사진 촬영', 'close')}<main class="cam" id="cam">${cameraHTML()}</main>`,
   scan: () => `${head('판별 중', 'close', photo ? '' : '시연용 예시')}<main class="scan">
     <div class="frame pbox">${photoImg()}<canvas hidden></canvas><span class="scanline"></span></div>
-    <section class="dex" aria-hidden="true"><div class="dex-h">${bin('carton')}<b class="dex-say">쓰레기를 찾는 중…</b><span class="count"></span></div><ol class="slots2">${'<li class="empty"><span class="cell">?</span><span class="t"><b>???</b><span class="small">찾는 중</span></span></li>'.repeat(3)}</ol></section></main>`,
+    <section class="dex" aria-hidden="true"><div class="dex-h">${bin('carton')}<b class="dex-say">분리배출 판별 중…</b><span class="count"></span></div><ol class="slots2">${'<li class="empty"><span class="cell">?</span><span class="t"><b>???</b><span class="small">찾는 중</span></span></li>'.repeat(3)}</ol></section></main>`,
   fail() {
     const [title, text, act, label, act2, label2] = FAILS[failure];
     return `${head('판별 결과')}<main class="cam"><div class="notice">

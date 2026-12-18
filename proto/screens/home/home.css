@@ -144,6 +144,7 @@ button.bubble:active { transform: translateY(3px); }
 .records button:active { background: var(--cream-2); } .records .ico-next { width: 9px; height: 12px; color: var(--green-t); }
 .records li + li { border-top: 2px solid var(--ol); }
 .thumb { display: grid; place-items: center; flex: none; width: 36px; height: 36px; background: var(--slot); } .records b { display: block; font: 700 15px/22px var(--f-ui); }
+.thumb .bin { width: 28px; height: 32px; }
 .records .name { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .records .item { width: 24px; height: 24px; }
 .done-mark { display: flex; align-items: center; gap: 3px; color: var(--green-t); font: 500 13px/20px var(--f-ui); }
