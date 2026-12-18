@@ -239,14 +239,6 @@ export function timeForPeriod(period: SunPeriod, baseDate = new Date()): Date {
   return d;
 }
 
-export function seasonFor(date = new Date()): "spring" | "summer" | "autumn" | "winter" {
-  const m = date.getMonth() + 1;
-  if (m >= 3 && m <= 5) return "spring";
-  if (m >= 6 && m <= 8) return "summer";
-  if (m >= 9 && m <= 11) return "autumn";
-  return "winter";
-}
-
 export function wmoToCondition(code: number): WeatherCondition {
   if (code === 0) return "clear";
   if (code === 1 || code === 2) return "partly_cloudy";

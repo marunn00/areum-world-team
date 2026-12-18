@@ -1,801 +1,217 @@
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import * as maplibregl from "maplibre-gl";
-import maplibreWorkerUrl from "maplibre-gl/dist/maplibre-gl-worker.mjs?url";
-import "maplibre-gl/dist/maplibre-gl.css";
-
-maplibregl.setWorkerUrl(maplibreWorkerUrl);
-import { districtCentroid, staticDropoffs } from "@/domain/seoulBins";
-import "./boxPin.css";
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from "react";
 import {
-  DROPOFF_KIND_META,
-  type DropoffKind,
-  type DropoffPoint,
-  type RegionSpatialData,
-} from "@/domain/localDropoff";
-import {
-  buildNaverDropoffQuery,
-  buildNaverMapSearchUrl,
-  NAVER_RECYCLE_SEARCH_TERM,
-} from "@/domain/naverSearch";
-import {
-  matchLocalStations,
-  POPULAR_STATIONS,
-  searchStationsAndPlaces,
-  type StationPlace,
-} from "@/domain/stationSearch";
-import {
-  buildCleanVectorStyle,
-  buildWalkingHaloGeoJson,
-  type MapLabelMode,
-  type MapThemeId,
-} from "./mapStyles";
+  binDistance, DEFAULT_KIND, DISTANCE_BAND_M, DROPOFF_KIND_META, loadBins, loadDirectory, MAX_BINS, movePin, nearestBins, PIN_DEBOUNCE_MS, restorePin, SEARCH_RADIUS_M,
+  type OfficialDirectory as Directory,
+  type BinPosition, type BinResults, type DropoffKind, type NearbyBin, type OfficialMarker,
+} from "@/domain/bins";
+import { cityDropoffs } from "@/domain/binMarkers";
+import { formatLocateAccuracy, formatNearbyDistance, isCoarseFix, locateUser, type LocateFix } from "@/domain/locateUser";
+import type { RegionSpatialData } from "@/domain/localDropoff";
+import { matchLocalStations } from "@/domain/stationSearch";
+import "./bins.css";
+import { BinBadge, ROAD_NOTICE, STATION_NOTICE } from "./BinBadge";
+import { OfficialDirectory } from "./OfficialDirectory";
+import { LocationButton } from "./LocationButton";
 
-const GEO_CACHE_KEY = "areum_geo_conservative_v1";
-/** Conservative location caching: reuse for 10 minutes, minimum manual refresh gap 5 minutes. */
-export const GEO_CACHE_TTL_MS = 10 * 60 * 1000;
-export const GEO_COOLDOWN_MS = 5 * 60 * 1000;
+const BinMap = lazy(() => import("./BinMap").catch(() => ({
+  default: () => <p role="status">지도를 불러오지 못했어요. 역 검색과 목록을 이용해 주세요.</p>,
+})));
+const radiusLabel = formatNearbyDistance(SEARCH_RADIUS_M, false);
+const CITY_POINT = { lat: 37.5665, lon: 126.978 };
 
-const MAP_THEME_LABELS: Record<MapThemeId, string> = {
-  terrain: "클린 지형",
-  minimal: "미니멀 화이트",
-};
-
-const LABEL_MODE_LABELS: Record<MapLabelMode, string> = {
-  none: "글씨 없음",
-  minimal: "핵심 표기",
-};
-
-
-const CLOTHES_MODEL_SVG = `<svg viewBox="0 0 48 48" width="100%" height="100%" aria-hidden="true">
-  <path d="M16 9 L20 13 Q24 15.5 28 13 L32 9 L42 15 L37 23 L33 21 L33 40 Q33 42 31 42 L17 42 Q15 42 15 40 L15 21 L11 23 L6 15 Z" fill="#8b5cf6" stroke="#3b1d7a" stroke-width="2" stroke-linejoin="round"/>
-  <path d="M16 10.5 L20 14 Q24 16.5 28 14 L32 10.5 L39.5 15.2 L36 20.5 L32 18.8 L32 23 L16 23 L16 18.8 L12 20.5 L8.5 15.2 Z" fill="#a78bfa" opacity="0.72"/>
-  <path d="M19 10.5 Q24 14.5 29 10.5" fill="none" stroke="#f5f3ff" stroke-width="2.2" stroke-linecap="round"/>
-  <rect x="20" y="22" width="8" height="3.2" rx="1.6" fill="rgba(255,255,255,0.52)"/>
-  <path d="M17 37 H31" stroke="#5b21b6" stroke-width="2" stroke-linecap="round" opacity="0.5"/>
-</svg>`;
-
-const ICEPACK_MODEL_SVG = `<svg viewBox="0 0 48 48" width="100%" height="100%" aria-hidden="true">
-  <rect x="9" y="8" width="30" height="33" rx="7.5" fill="#38bdf8" stroke="#075985" stroke-width="2"/>
-  <rect x="11" y="10" width="26" height="14" rx="5.5" fill="#bae6fd" opacity="0.65"/>
-  <rect x="13" y="11.5" width="22" height="4.5" rx="2.2" fill="rgba(255,255,255,0.75)"/>
-  <g stroke="#ffffff" stroke-width="2.3" stroke-linecap="round">
-    <line x1="24" y1="19.5" x2="24" y2="33.5"/>
-    <line x1="17" y1="26.5" x2="31" y2="26.5"/>
-    <line x1="19.2" y1="21.7" x2="28.8" y2="31.3"/>
-    <line x1="28.8" y1="21.7" x2="19.2" y2="31.3"/>
-  </g>
-</svg>`;
-
-export const DROPOFF_ITEM_MODEL: Record<
-  DropoffKind,
-  { itemLabel: string; accent: string; softBg: string; imgRel?: string; svgHtml?: string }
-> = {
-  nephron: {
-    itemLabel: "페트·캔",
-    accent: "#0d9488",
-    softBg: "#e6faf7",
-    imgRel: "art/specimens/pet-crushed.webp",
-  },
-  exchange: {
-    itemLabel: "종이팩",
-    accent: "#0284c7",
-    softBg: "#e8f5fe",
-    imgRel: "art/specimens/carton-milk.webp",
-  },
-  battery_lamp: {
-    itemLabel: "건전지",
-    accent: "#d97706",
-    softBg: "#fef5e6",
-    imgRel: "art/specimens/special-battery.webp",
-  },
-  clothes: {
-    itemLabel: "의류",
-    accent: "#7c3aed",
-    softBg: "#f3ecff",
-    svgHtml: CLOTHES_MODEL_SVG,
-  },
-  icepack: {
-    itemLabel: "아이스팩",
-    accent: "#0284c7",
-    softBg: "#e6f7ff",
-    svgHtml: ICEPACK_MODEL_SVG,
-  },
-};
-
-const DropoffModelThumb: React.FC<{ kind: DropoffKind; size?: number }> = ({ size = 28 }) => {
-  return <span className="dropoff-box-thumb" style={{ width: size, height: size }} aria-hidden="true" />;
-};
-
-interface CachedGeo {
-  lat: number;
-  lon: number;
-  accuracyM: number;
-  updatedAt: number;
-}
-
-interface EnrichedDropoff extends DropoffPoint {
-  distM: number;
-  walkMinCalc: number;
-}
-
-export function haversineDistanceM(lat1: number, lon1: number, lat2: number, lon2: number): number {
-  const R = 6371000;
-  const toRad = (deg: number) => (deg * Math.PI) / 180;
-  const dLat = toRad(lat2 - lat1);
-  const dLon = toRad(lon2 - lon1);
-  const a =
-    Math.sin(dLat / 2) ** 2 +
-    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) ** 2;
-  return Math.round(2 * R * Math.asin(Math.sqrt(a)));
-}
-
-function loadCachedGeo(): CachedGeo | null {
-  try {
-    const raw = window.localStorage.getItem(GEO_CACHE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as CachedGeo;
-    if (
-      typeof parsed?.lat !== "number" ||
-      typeof parsed?.lon !== "number" ||
-      typeof parsed?.updatedAt !== "number"
-    ) {
-      return null;
-    }
-    if (Date.now() - parsed.updatedAt > GEO_CACHE_TTL_MS) return null;
-    return parsed;
-  } catch {
-    return null;
+export function NearbyDropoffMap(_: { spatial?: RegionSpatialData }) {
+  const [pin, setPin] = useState(restorePin);
+  const [preview, setPreview] = useState<LocateFix>();
+  const position = preview ?? pin.current;
+  const [editing, setEditing] = useState(false);
+  const [official, setOfficial] = useState<OfficialMarker | null>(null);
+  const [query, setQuery] = useState("");
+  const [online, setOnline] = useState(navigator.onLine);
+  const [notice, setNotice] = useState("");
+  const [locating, setLocating] = useState(false);
+  const measuring = useRef<AbortController | null>(null);
+  const [retry, setRetry] = useState(0);
+  const [loaded, setLoaded] = useState<{ position: BinPosition; result: BinResults }>();
+  const [catalog, setCatalog] = useState<BinResults>();
+  const [kinds, setKinds] = useState(new Set<DropoffKind>([DEFAULT_KIND]));
+  const [directory, setDirectory] = useState<Directory | null>();
+  const details = useRef(new Map<NearbyBin, HTMLDetailsElement>());
+  const result = loaded?.position === position ? loaded?.result : undefined;
+  const outside = result?.status === "outside";
+  const accuracy = position && position.source !== "manual" ? position.accuracyMeters : undefined;
+  const coarse = isCoarseFix(accuracy, position?.source);
+  function requestDirectory() {
+    setDirectory(undefined);
+    void loadDirectory().then(setDirectory, () => setDirectory(null));
   }
-}
-
-function saveCachedGeo(g: CachedGeo): void {
-  try {
-    window.localStorage.setItem(GEO_CACHE_KEY, JSON.stringify(g));
-  } catch {
-    // ignore storage limits
-  }
-}
-
-function sourceBadgeLabel(source: DropoffPoint["source"]): string {
-  return source === "local" ? "수록 자료" : source === "naver" ? "네이버" : "OSM";
-}
-
-function createItemModelPinEl(kind: DropoffKind, active: boolean, title: string): HTMLButtonElement {
-  const btn = document.createElement("button");
-  btn.type = "button";
-  btn.className = "areum-box-pin-btn";
-  btn.title = title;
-  btn.setAttribute("aria-label", `${DROPOFF_KIND_META[kind].short} · ${title}`);
-  btn.innerHTML = `<span class="areum-box-pin${active ? " is-active" : ""}"></span>`;
-  return btn;
-}
-
-function createCenterAnchorEl(label: string, isGps: boolean): HTMLDivElement {
-  const wrap = document.createElement("div");
-  wrap.className = `areum-center-anchor${isGps ? " is-gps" : ""}`;
-  const pill = document.createElement("span");
-  pill.className = "areum-center-pill";
-  pill.textContent = isGps ? "내 위치" : label;
-  const pulse = document.createElement("span");
-  pulse.className = "areum-center-pulse";
-  wrap.appendChild(pill);
-  wrap.appendChild(pulse);
-  return wrap;
-}
-
-function buildPopupNode(pt: EnrichedDropoff): HTMLDivElement {
-  const model = DROPOFF_ITEM_MODEL[pt.kind];
-  const box = document.createElement("div");
-  box.style.fontFamily = "var(--f-ui)";
-  box.style.minWidth = "180px";
-
-  const head = document.createElement("div");
-  head.style.display = "flex";
-  head.style.alignItems = "center";
-  head.style.gap = "8px";
-
-  const thumb = document.createElement("span");
-  thumb.style.width = "28px";
-  thumb.style.height = "28px";
-  thumb.className = "dropoff-box-thumb";
-  thumb.style.flexShrink = "0";
-  head.appendChild(thumb);
-
-  const titleWrap = document.createElement("div");
-  const tag = document.createElement("div");
-  tag.style.fontSize = "12px";
-  tag.style.fontWeight = "800";
-  tag.style.color = model.accent;
-  tag.textContent = `${model.itemLabel} · ${sourceBadgeLabel(pt.source)}`;
-  titleWrap.appendChild(tag);
-
-  const title = document.createElement("div");
-  title.style.fontWeight = "700";
-  title.style.fontSize = "13px";
-  title.style.lineHeight = "1.25";
-  title.textContent = pt.name;
-  titleWrap.appendChild(title);
-  head.appendChild(titleWrap);
-  box.appendChild(head);
-
-  const meta = document.createElement("div");
-  meta.style.fontSize = "12px";
-  meta.style.color = "#4b5563";
-  meta.style.marginTop = "6px";
-  meta.textContent = `${pt.distM < 1000 ? `${pt.distM}m` : `${(pt.distM / 1000).toFixed(1)}km`} · 도보 약 ${pt.walkMinCalc}분`;
-  box.appendChild(meta);
-
-  const info = document.createElement("div");
-  info.style.fontSize = "12px";
-  info.style.marginTop = "2px";
-  info.textContent = pt.address || pt.rewardText;
-  box.appendChild(info);
-
-  return box;
-}
-
-export interface NearbyDropoffMapProps {
-  spatial: RegionSpatialData;
-  /** aw.region이 없거나 알 수 없어 예시 지역을 보여 주는 중 */
-  regionDemo: boolean;
-}
-
-export const NearbyDropoffMap: React.FC<NearbyDropoffMapProps> = ({ spatial, regionDemo }) => {
-  const mapHostRef = useRef<HTMLDivElement | null>(null);
-  const mapRef = useRef<maplibregl.Map | null>(null);
-  const markersRef = useRef<Map<string, maplibregl.Marker>>(new Map());
-  const centerMarkerRef = useRef<maplibregl.Marker | null>(null);
-  const activePopupRef = useRef<maplibregl.Popup | null>(null);
-
-  const [userGeo, setUserGeo] = useState<CachedGeo | null>(() => loadCachedGeo());
-  const [searchedStation, setSearchedStation] = useState<StationPlace | null>(null);
-  const [searchQuery, setSearchQuery] = useState("");
-  const [searchSuggestions, setSearchSuggestions] = useState<StationPlace[]>([]);
-  const [searchBusy, setSearchBusy] = useState(false);
-
-  const [mapTheme, setMapTheme] = useState<MapThemeId>("minimal");
-  const [labelMode, setLabelMode] = useState<MapLabelMode>("none");
-
-  const [filterKind, setFilterKind] = useState<DropoffKind | "all">("all");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [busy, setBusy] = useState(false);
-  const [statusMsg, setStatusMsg] = useState<string>(
-    `서울대입구역·강남역 등 역 이름으로 '${NAVER_RECYCLE_SEARCH_TERM}'을 검색하거나 내 위치로 확인하세요.`,
-  );
-
-  const regionCenter = useMemo(
-    () => districtCentroid(spatial.label) ?? { lat: spatial.lat, lon: spatial.lon },
-    [spatial.label, spatial.lat, spatial.lon],
-  );
-  const centerLat = searchedStation?.lat ?? userGeo?.lat ?? regionCenter.lat;
-  const centerLon = searchedStation?.lon ?? userGeo?.lon ?? regionCenter.lon;
-  const centerLabel = searchedStation
-    ? searchedStation.name
-    : userGeo
-      ? "내 현재 위치"
-      : spatial.label;
-
-  const anchorDropoffs = useMemo<DropoffPoint[]>(
-    () => staticDropoffs(centerLat, centerLon),
-    [centerLat, centerLon],
-  );
-
-  const allDropoffs = useMemo<EnrichedDropoff[]>(
-    () =>
-      anchorDropoffs
-        .map((pt) => {
-          const distM = haversineDistanceM(centerLat, centerLon, pt.lat, pt.lon);
-          return { ...pt, distM, walkMinCalc: Math.max(1, Math.round(distM / 75)) };
-        })
-        .sort((a, b) => a.distM - b.distM),
-    [anchorDropoffs, centerLat, centerLon],
-  );
-
-  const visibleDropoffs = useMemo(() => {
-    if (filterKind === "all") return allDropoffs;
-    return allDropoffs.filter((d) => d.kind === filterKind);
-  }, [allDropoffs, filterKind]);
-
-  const selected = useMemo(
-    () => visibleDropoffs.find((d) => d.id === selectedId) ?? visibleDropoffs[0] ?? null,
-    [visibleDropoffs, selectedId],
-  );
-
-  // Initialize clean MapLibre GL vector terrain map (label-free by default)
+  const needsStations = (result?.status === "ready" || catalog?.status === "ready") && kinds.has("recycle");
   useEffect(() => {
-    const el = mapHostRef.current;
-    if (!el || mapRef.current) return;
+    if (directory === undefined) requestDirectory();
+  }, [directory]);
+  const bins = useMemo(() => position && result?.status === "ready"
+    ? nearestBins(result.rows, position, kinds, { official: directory ?? undefined }) : [], [result, position, kinds, directory]);
+  const closest = bins[0];
+  const dates = [...new Set(bins.filter(bin => bin.precision === "exact").map(bin => bin.baseDate).filter(Boolean))].sort();
+  const shardRows = catalog?.status === "ready" ? catalog.rows : result?.status === "ready" ? result.rows : undefined;
+  const markers = useMemo(
+    () => cityDropoffs(shardRows, directory?.rows, kinds),
+    [shardRows, directory, kinds],
+  );
 
-    const map = new maplibregl.Map({
-      container: el,
-      style: buildCleanVectorStyle(mapTheme, labelMode, centerLat, centerLon),
-      center: [centerLon, centerLat],
-      zoom: 14.15,
-      minZoom: 12,
-      maxZoom: 18,
-      attributionControl: false,
-      pitchWithRotate: false,
-      dragRotate: false,
-    });
-
-    map.addControl(
-      new maplibregl.AttributionControl({
-        compact: true,
-        customAttribution: "OpenFreeMap · OSM",
-      }),
-      "bottom-right",
-    );
-    map.once("load", () => {
-      el.querySelector(".maplibregl-ctrl-attrib")?.classList.remove("maplibregl-compact-show");
-    });
-
-    mapRef.current = map;
-
-    const resizeObs =
-      typeof ResizeObserver !== "undefined"
-        ? new ResizeObserver(() => map.resize())
-        : null;
-    resizeObs?.observe(el);
-
+  useEffect(() => {
+    const update = () => setOnline(navigator.onLine);
+    window.addEventListener("online", update);
+    window.addEventListener("offline", update);
     return () => {
-      resizeObs?.disconnect();
-      activePopupRef.current?.remove();
-      activePopupRef.current = null;
-      centerMarkerRef.current?.remove();
-      centerMarkerRef.current = null;
-      for (const m of markersRef.current.values()) m.remove();
-      markersRef.current.clear();
-      map.remove();
-      mapRef.current = null;
+      measuring.current?.abort();
+      window.removeEventListener("online", update);
+      window.removeEventListener("offline", update);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Update vector map theme or label mode cleanly
   useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    map.setStyle(buildCleanVectorStyle(mapTheme, labelMode, centerLat, centerLon));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [mapTheme, labelMode]);
-
-  // 기준 위치와 기본 수거함 핀이 모두 화면 안에 들어오게 맞춘다(가로로 잘리는 핀 방지)
-  const fitToAnchors = (duration: number) => {
-    const map = mapRef.current;
-    if (!map) return;
-    const bounds = new maplibregl.LngLatBounds([centerLon, centerLat], [centerLon, centerLat]);
-    for (const d of anchorDropoffs) bounds.extend([d.lon, d.lat]);
-    map.fitBounds(bounds, { padding: 64, maxZoom: 14.15, duration, essential: true });
-  };
-
-  // Move map and walking halo smoothly whenever center changes
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-    fitToAnchors(520);
-    const updateHalo = () => {
-      const src = map.getSource("walking-halo") as maplibregl.GeoJSONSource | undefined;
-      if (src) src.setData(buildWalkingHaloGeoJson(centerLat, centerLon, 750));
-    };
-    if (map.isStyleLoaded()) updateHalo();
-    else map.once("styledata", updateHalo);
-  }, [centerLat, centerLon]);
-
-  // Sync center anchor & 3D disposal item model markers
-  useEffect(() => {
-    const map = mapRef.current;
-    if (!map) return;
-
-    centerMarkerRef.current?.remove();
-    centerMarkerRef.current = new maplibregl.Marker({
-      element: createCenterAnchorEl(centerLabel, !searchedStation && !!userGeo),
-      anchor: "bottom",
-    })
-      .setLngLat([centerLon, centerLat])
-      .addTo(map);
-
-    for (const m of markersRef.current.values()) m.remove();
-    markersRef.current.clear();
-
-    const shown = visibleDropoffs.slice(0, 24);
-    for (const pt of shown) {
-      const isSelected = selected?.id === pt.id;
-      const pinEl = createItemModelPinEl(pt.kind, isSelected, pt.name);
-      pinEl.style.zIndex = isSelected ? "20" : "10";
-      pinEl.addEventListener("click", (ev) => {
-        ev.stopPropagation();
-        setSelectedId(pt.id);
-        activePopupRef.current?.remove();
-        activePopupRef.current = new maplibregl.Popup({ offset: 48, closeButton: true, maxWidth: "240px" })
-          .setLngLat([pt.lon, pt.lat])
-          .setDOMContent(buildPopupNode(pt))
-          .addTo(map);
-      });
-
-      const marker = new maplibregl.Marker({ element: pinEl, anchor: "bottom" })
-        .setLngLat([pt.lon, pt.lat])
-        .addTo(map);
-      markersRef.current.set(pt.id, marker);
-    }
-  }, [visibleDropoffs, selected?.id, userGeo, searchedStation, centerLat, centerLon, centerLabel]);
-
-  const handleFocusPoint = useCallback((pt: EnrichedDropoff) => {
-    setSelectedId(pt.id);
-    const map = mapRef.current;
-    if (!map) return;
-    map.easeTo({ center: [pt.lon, pt.lat], duration: 350 });
-    activePopupRef.current?.remove();
-    activePopupRef.current = new maplibregl.Popup({ offset: 48, closeButton: true, maxWidth: "240px" })
-      .setLngLat([pt.lon, pt.lat])
-      .setDOMContent(buildPopupNode(pt))
-      .addTo(map);
-  }, []);
-
-  const fetchDropoffsForCenter = async (label: string, lat: number, lon: number) => {
-    const pts = staticDropoffs(lat, lon);
-    const nearest = pts.length > 0 ? haversineDistanceM(lat, lon, pts[0].lat, pts[0].lon) : 0;
-    setStatusMsg(
-      pts.length === 0
-        ? `${label} 주변에는 수록된 수거함이 없어요. 서울 안의 다른 역을 골라 보세요.`
-        : nearest > 2000
-          ? `${label} 2km 안에는 수록된 수거함이 없어요. 가장 가까운 ${pts.length}곳을 표시했어요.`
-          : `${label} 주변 수거함 ${pts.length}곳을 표시했어요. (일부 구만 수록)`,
-    );
-  };
+    const ctrl = new AbortController();
+    void loadBins(CITY_POINT, ctrl.signal, setCatalog);
+    return () => ctrl.abort();
+  }, [retry]);
 
   useEffect(() => {
-    if (searchedStation || userGeo) return;
-    void fetchDropoffsForCenter(spatial.label, regionCenter.lat, regionCenter.lon);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spatial.label, regionCenter.lat, regionCenter.lon]);
+    if (!position) return;
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => {
+      void loadBins(position, ctrl.signal, result => setLoaded({ position, result }));
+    }, position.source === "manual" ? PIN_DEBOUNCE_MS : 0);
+    return () => { ctrl.abort(); clearTimeout(timer); };
+  }, [position, retry]);
 
-  const selectStationPlace = async (place: StationPlace) => {
-    setSearchedStation(place);
-    setSearchQuery(place.name);
-    setSearchSuggestions([]);
-    setSelectedId(null);
-    activePopupRef.current?.remove();
-    await fetchDropoffsForCenter(place.name, place.lat, place.lon);
-  };
+  function stopMeasurement() {
+    measuring.current?.abort();
+    setPreview(undefined);
+    setLocating(false);
+    setNotice("");
+  }
 
-  const handleSearchInputChange = (val: string) => {
-    setSearchQuery(val);
-    if (!val.trim()) {
-      setSearchSuggestions([]);
-      return;
-    }
-    setSearchSuggestions(matchLocalStations(val));
-  };
+  function apply(next: BinPosition | "undo") {
+    stopMeasurement();
+    setEditing(false);
+    setPin(movePin(pin, next));
+    setOfficial(null);
+    setNotice(next === "undo" ? "이전 위치로 되돌렸어요." : next.source === "manual"
+      ? "직접 고른 위치로 바꿨어요." : next.hint ?? "");
+  }
 
-  const handleSearchSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    const q = searchQuery.trim();
-    if (!q) return;
-    setSearchBusy(true);
-    try {
-      const results = await searchStationsAndPlaces(q);
-      if (results.length === 0) {
-        setStatusMsg(`'${q}' 위치를 찾지 못했어요. 서울대입구역·강남역 등 역 이름이나 동 이름으로 입력해 주세요.`);
-        setSearchSuggestions([]);
-      } else {
-        await selectStationPlace(results[0]);
-      }
-    } finally {
-      setSearchBusy(false);
-    }
-  };
-
-  const handleCheckMyLocation = async () => {
-    if (busy) return;
-    const now = Date.now();
-    if (userGeo && now - userGeo.updatedAt < GEO_COOLDOWN_MS) {
-      setSearchedStation(null);
-      setSearchQuery("");
-      await fetchDropoffsForCenter("내 주변", userGeo.lat, userGeo.lon);
-      return;
-    }
-
-    if (typeof navigator === "undefined" || !("geolocation" in navigator)) {
-      setStatusMsg("이 브라우저에서는 위치 확인을 지원하지 않아 위에서 ~역 검색을 이용해 주세요.");
-      return;
-    }
-
-    setBusy(true);
-    setStatusMsg("현재 위치를 저전력 모드로 1회만 확인하는 중…");
-
-    navigator.geolocation.getCurrentPosition(
-      async (pos) => {
-        const nextGeo: CachedGeo = {
-          lat: pos.coords.latitude,
-          lon: pos.coords.longitude,
-          accuracyM: Math.round(pos.coords.accuracy || 150),
-          updatedAt: Date.now(),
-        };
-        saveCachedGeo(nextGeo);
-        setUserGeo(nextGeo);
-        setSearchedStation(null);
-        setSearchQuery("");
-        await fetchDropoffsForCenter("내 주변", nextGeo.lat, nextGeo.lon);
+  async function measure() {
+    measuring.current?.abort();
+    const ctrl = new AbortController();
+    measuring.current = ctrl;
+    setLocating(true);
+    setEditing(false);
+    setOfficial(null);
+    setNotice("기기에서 위치를 확인하고 있어요.");
+    const fix = await locateUser({
+      signal: ctrl.signal,
+      skipIp: !!position,
+      ipNoticeSeen: false,
+      onNotice: setNotice,
+      onRefining: candidate => {
+        if (position?.source === "manual" && isCoarseFix(candidate.accuracyMeters, candidate.source)) {
+          setNotice(`${formatLocateAccuracy(candidate.source, candidate.accuracyMeters)}. 위치 정확도를 높이는 중이에요.`);
+          return;
+        }
+        setPreview(candidate);
+        setNotice("위치 정확도를 높이는 중이에요.");
       },
-      async () => {
-        await fetchDropoffsForCenter(spatial.label, regionCenter.lat, regionCenter.lon);
-      },
-      {
-        enableHighAccuracy: false,
-        maximumAge: GEO_CACHE_TTL_MS,
-        timeout: 8000,
-      },
-    );
-  };
+    });
+    if (ctrl.signal.aborted) return;
+    setPreview(undefined);
+    setLocating(false);
+    if (!fix.ok) setNotice(fix.message);
+    else if (position?.source === "manual" && isCoarseFix(fix.accuracyMeters, fix.source)) {
+      setNotice(`${formatLocateAccuracy(fix.source, fix.accuracyMeters)}. 직접 고른 위치를 유지해요.`);
+    } else apply(fix);
+  }
 
-  const naverSearchQuery = buildNaverDropoffQuery(centerLabel);
-  const naverRecycleMapUrl = buildNaverMapSearchUrl({
-    query: naverSearchQuery,
-    lat: centerLat,
-    lon: centerLon,
-    zoom: 15,
-  });
-  const naverSelectedPlaceUrl =
-    selected && (selected.source === "naver" || selected.source === "osm")
-      ? buildNaverMapSearchUrl({
-          query: selected.name,
-          lat: selected.lat,
-          lon: selected.lon,
-          zoom: 16,
-        })
-      : "";
+  const summary = !position ? (markers.length ? "서울 전역의 수거함이에요. 내 위치를 확인하면 가까운 곳을 골라 드려요." : "현재 위치를 확인하거나 서울 지도에서 직접 골라 주세요.")
+    : !result ? "서울 공공데이터를 확인하고 있어요."
+    : outside ? "지금은 서울에서만 쓸 수 있어요. 서울 지도에서 위치를 골라 주세요."
+    : result.status === "failed" ? "서울 지역 데이터를 못 불러왔어요."
+    : !kinds.size ? "찾을 수거함을 하나 이상 골라 주세요."
+    : closest ? <>가까운 등록 지점 · {binDistance(closest, coarse)} {closest.name || closest.address} <BinBadge {...closest} /></>
+    : needsStations && directory === undefined ? "역 근처 자료를 확인하고 있어요."
+    : needsStations && directory === null ? "불러온 자료에는 가까운 등록 지점이 없어요."
+    : `반경 ${radiusLabel} 안에 선택한 종류로 등록된 지점이 없어요.`;
 
   return (
-    <section className="card nearby-map-card" aria-label="주변 수거함 지도">
-      <div className="card-h">
-        <span>주변 수거함 지도</span>
-        <span className="pill ok">
-          {spatial.label}
-        </span>
-        {regionDemo && <span className="pill">시연용 예시</span>}
-        {centerLabel !== spatial.label && <span className="pill">{centerLabel} 기준</span>}
+    <section className="card seoul-bins" aria-label="서울 주요 역 근처·일부 구 분리수거통">
+      <h2 className="card-h">서울 주요 역 근처·일부 구 분리수거통</h2>
+      <strong role="status">{summary}</strong>
+      {!online && <span role="status">오프라인이에요. 전에 받은 데이터만 볼 수 있어요.</span>}
+      {needsStations && directory === null && <div role="status">역 근처 자료를 못 불러왔어요. <button type="button" className="btn" onClick={requestDirectory}>다시 받기</button></div>}
+      {(result?.status === "failed" || catalog?.status === "failed") && <button className="btn" type="button" onClick={() => {
+        setLoaded(undefined);
+        setRetry(n => n + 1);
+      }}>데이터 다시 받기</button>}
+      {position && <div>{formatLocateAccuracy(position.source, accuracy)}</div>}
+      {notice && <div role="status">{notice}</div>}
+      <div className="row">
+        <LocationButton locating={locating} retry={!!position || !!notice} measure={measure}
+          manual={() => { setOfficial(null); setEditing(true); }} />
+        <button type="button" className={`btn${coarse || outside ? " pri" : ""}`} aria-pressed={editing}
+          onClick={() => { if (locating) stopMeasurement(); setOfficial(null); setEditing(!editing); }}>{editing ? "위치 선택 취소" : "서울 지도에서 직접 찍기"}</button>
+        {pin.previous !== undefined && <button type="button" className="btn" onClick={() => apply("undo")}>위치 되돌리기</button>}
       </div>
-
-      {/* ~역(서울대입구역 등) 검색창 + 실시간 자동완성 */}
-      <form className="station-search-form" onSubmit={(e) => void handleSearchSubmit(e)}>
-        <div className="station-search-bar">
-          <input
-            type="search"
-            className="station-search-inp"
-            value={searchQuery}
-            placeholder="역·동네 검색 (예: 서울대입구역, 강남역, 홍대입구역)"
-            aria-label="지하철역 또는 동네 검색"
-            onChange={(e) => handleSearchInputChange(e.target.value)}
-          />
-          <button type="submit" className="btn sm pri" disabled={searchBusy || busy}>
-            {searchBusy ? "검색 중" : "검색"}
-          </button>
-          <button
-            type="button"
-            className="btn sm"
-            disabled={busy}
-            title="내 현재 위치로 이동"
-            onClick={() => void handleCheckMyLocation()}
-          >
-            내 위치
-          </button>
-        </div>
-
-        {searchSuggestions.length > 0 && (
-          <div className="station-suggest-list" role="listbox" aria-label="역 검색 추천">
-            {searchSuggestions.map((st) => (
-              <button
-                key={st.id}
-                type="button"
-                role="option"
-                className="station-suggest-item"
-                onClick={() => void selectStationPlace(st)}
-              >
-                <b>{st.name}</b>
-                <span>{st.subLabel}</span>
-              </button>
-            ))}
-          </div>
-        )}
-      </form>
-
-      {/* 인기 ~역 빠른 선택 칩 */}
-      <div className="station-quick-chips" role="group" aria-label="인기 역 바로 검색">
-        {POPULAR_STATIONS.map((st) => {
-          const on = searchedStation?.id === st.id;
-          return (
-            <button
-              key={st.id}
-              type="button"
-              className={`station-chip${on ? " on" : ""}`}
-              aria-pressed={on}
-              onClick={() => void selectStationPlace(st)}
-            >
-              {st.name}
-            </button>
-          );
-        })}
-      </div>
-
-      <p className="tiny" style={{ margin: "6px 0 8px" }}>
-        {statusMsg}
-      </p>
-
-      {/* 지도 테마 · 글씨 표시 바 (지도 핀 가림 방지) */}
-      <div className="map-theme-toolbar">
-        <div className="map-style-toggle" role="group" aria-label="지도 테마 선택">
-          {(["minimal", "terrain"] as MapThemeId[]).map((tid) => (
-            <button
-              key={tid}
-              type="button"
-              className={`map-style-btn${mapTheme === tid ? " on" : ""}`}
-              aria-pressed={mapTheme === tid}
-              onClick={() => setMapTheme(tid)}
-            >
-              {MAP_THEME_LABELS[tid]}
-            </button>
+      {!position && <small>기기 측정에 실패하면 외부 서비스로 IP 기반 위치를 추정해요.</small>}
+      <details>
+        <summary>서울 주요 역 검색</summary>
+        <input type="search" className="input-box" aria-label="역 이름" placeholder="역 이름을 입력해 주세요"
+          value={query} onChange={event => setQuery(event.target.value)} />
+        <div className="chips">
+          {matchLocalStations(query).filter(station => station.subLabel.startsWith("서울")).map(station => (
+            <button type="button" className="chip" key={station.id}
+              onClick={() => apply({ lat: station.lat, lon: station.lon, source: "manual" })}>{station.name}</button>
           ))}
         </div>
-        <div className="map-style-toggle" role="group" aria-label="지도 글씨 표시">
-          {(["none", "minimal"] as MapLabelMode[]).map((lm) => (
-            <button
-              key={lm}
-              type="button"
-              className={`map-style-btn${labelMode === lm ? " on" : ""}`}
-              aria-pressed={labelMode === lm}
-              onClick={() => setLabelMode(lm)}
-            >
-              {LABEL_MODE_LABELS[lm]}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* 글씨 없는 클린 지형 / 미니멀 화이트 벡터 지도 + 3D 물건 모형 핀 */}
-      <div className="nearby-map-frame sleek">
-        <div
-          ref={mapHostRef}
-          className={`nearby-map-canvas theme-${mapTheme}`}
-          role="region"
-          aria-label="주변 재활용 수거함 클린 지형 지도"
-        />
-
-        {/* 지도 우측 상단 확대/축소 · 중심 복귀 */}
-        <div className="map-float-controls map-float-right-only">
-          <div className="map-zoom-stack" role="group" aria-label="지도 확대 축소">
-            <button
-              type="button"
-              className="map-zoom-btn"
-              aria-label="지도 확대"
-              onClick={() => mapRef.current?.zoomIn()}
-            >
-              +
-            </button>
-            <button
-              type="button"
-              className="map-zoom-btn"
-              aria-label="지도 축소"
-              onClick={() => mapRef.current?.zoomOut()}
-            >
-              −
-            </button>
-            <button
-              type="button"
-              className="map-zoom-btn"
-              aria-label="기준 위치로 중심 복귀"
-              title="기준 위치로 복귀"
-              onClick={() => fitToAnchors(420)}
-            >
-              ◎
-            </button>
-          </div>
-        </div>
-      </div>
-
-      {/* 선택된 수거함 상세 + 네이버 지도 '분리수거 회수 거점' 정확 검색 링크 (카카오맵 제거) */}
-      {selected && (
-        <div className="nearby-selected-box sleek">
-          <div className="row nowrap" style={{ gap: 10, alignItems: "center" }}>
-            <DropoffModelThumb kind={selected.kind} size={42} />
-            <div className="sp" style={{ minWidth: 0 }}>
-              <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-                <b style={{ fontSize: 14 }}>{selected.name}</b>
-                <span className="pill ok" style={{ flexShrink: 0 }}>
-                  {selected.distM < 1000 ? `${selected.distM}m` : `${(selected.distM / 1000).toFixed(1)}km`} · 도보 {selected.walkMinCalc}분
-                </span>
-              </div>
-              <div className="tiny" style={{ margin: "3px 0 0" }}>
-                <b>{sourceBadgeLabel(selected.source)}</b> · {selected.address} · {selected.hours}
-              </div>
-            </div>
-          </div>
-          <div className="row" style={{ marginTop: 8, gap: 6 }}>
-            <a
-              className="btn sm pri sp"
-              href={naverRecycleMapUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              style={{ textAlign: "center", textDecoration: "none" }}
-            >
-              네이버 지도 · '{NAVER_RECYCLE_SEARCH_TERM}' 검색
-            </a>
-            {naverSelectedPlaceUrl && (
-              <a
-                className="btn sm sp"
-                href={naverSelectedPlaceUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ textAlign: "center", textDecoration: "none" }}
-              >
-                이 장소 바로 보기
-              </a>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* 물건 모형 필터 칩 */}
-      <div className="chips" role="tablist" aria-label="버릴 물건 종류 필터" style={{ margin: "10px 0 8px" }}>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={filterKind === "all"}
-          className={`chip${filterKind === "all" ? " on" : ""}`}
-          onClick={() => setFilterKind("all")}
-        >
-          전체 ({allDropoffs.length})
-        </button>
-        {(Object.keys(DROPOFF_KIND_META) as DropoffKind[]).map((k) => {
-          const cnt = allDropoffs.filter((d) => d.kind === k).length;
-          if (cnt === 0) return null;
-          return (
-            <button
-              key={k}
-              type="button"
-              role="tab"
-              aria-selected={filterKind === k}
-              className={`chip dropoff-filter-chip${filterKind === k ? " on" : ""}`}
-              onClick={() => setFilterKind(k)}
-            >
-              <DropoffModelThumb kind={k} size={20} />
-              <span>{DROPOFF_ITEM_MODEL[k].itemLabel} ({cnt})</span>
-            </button>
-          );
+        {!matchLocalStations(query).some(station => station.subLabel.startsWith("서울")) &&
+          <small>등록된 역이 없어요. 지도에서 직접 골라 주세요.</small>}
+      </details>
+      <div className="chips" role="group" aria-label="찾을 종류">
+        {Object.values(DROPOFF_KIND_META).map(({ label, icon }) => {
+          const on = kinds.has(icon);
+          return <button key={icon} type="button" aria-pressed={on} className={`chip${on ? " on" : ""}`}
+            onClick={() => {
+              const next = new Set(kinds);
+              if (on) next.delete(icon);
+              else next.add(icon);
+              setKinds(next);
+            }}>{on ? "✓ " : "+ "}{label}</button>;
         })}
       </div>
-
-      {/* 물건 모형 기반 수거함 목록 */}
-      <div className="dropoff-list">
-        {visibleDropoffs.slice(0, 8).map((d) => {
-          const picked = selected?.id === d.id;
-          return (
-            <button
-              key={d.id}
-              type="button"
-              className={`dropoff-row${picked ? " on" : ""}`}
-              aria-pressed={picked}
-              onClick={() => handleFocusPoint(d)}
-            >
-              <div className="row nowrap" style={{ gap: 9, alignItems: "center", justifyContent: "flex-start" }}>
-                <DropoffModelThumb kind={d.kind} size={34} />
-                <div className="sp" style={{ minWidth: 0, flex: 1 }}>
-                  <div className="row" style={{ justifyContent: "space-between", alignItems: "center", gap: 6 }}>
-                    <b style={{ fontSize: 13.5, textAlign: "left" }}>{d.name}</b>
-                    <span className="pill ok" style={{ fontSize: 12, flexShrink: 0 }}>
-                      {d.distM < 1000 ? `${d.distM}m` : `${(d.distM / 1000).toFixed(1)}km`} · {d.walkMinCalc}분
-                    </span>
-                  </div>
-                  <div className="tiny" style={{ margin: "2px 0 0", textAlign: "left" }}>
-                    {DROPOFF_ITEM_MODEL[d.kind].itemLabel} · {sourceBadgeLabel(d.source)} · {d.rewardText}
-                  </div>
-                </div>
-              </div>
-            </button>
-          );
-        })}
-      </div>
+      {dates.length > 0 && <small>공공데이터포털 표준데이터 · 기준일 {dates.length === 1 ? dates[0] : `${dates[0]} ~ ${dates.at(-1)}`}</small>}
+      <div>지도 표시: <span className="bin-marker" aria-hidden="true" /> 수거함 · 숫자는 모여 있는 지점 수예요.</div>
+      <small>네모를 누르면 실측인지 대략 위치인지 확인할 수 있어요. 좌표를 못 정한 곳은 아래 전체 목록에서 확인해 주세요.</small>
+      {editing && <strong>지도를 확대하고 원하는 곳을 한 번 눌러 주세요.</strong>}
+      {official && <button type="button" className="btn" onClick={() => setOfficial(null)}>전체 목록의 위치 보기 닫기</button>}
+      <Suspense fallback={<p>지도를 열고 있어요.</p>}>
+        <BinMap position={outside && (editing || position?.source !== "gps") ? null : position} markers={markers} editing={editing} official={official}
+          onPick={({ lat, lon }) => apply({ source: "manual", lat, lon })} />
+      </Suspense>
+      {closest && <small>반경 {radiusLabel} 안에서 최대 {MAX_BINS}곳을 보여 드려요. 직선거리 {DISTANCE_BAND_M}m 구간마다 주소 기준 지점을 먼저 보여 드려요.</small>}
+      {bins.map((bin, i) => (
+        <details key={`${bin.kind}:${bin.lat}:${bin.lon}:${i}`} ref={node => {
+          if (node) details.current.set(bin, node);
+          else details.current.delete(bin);
+        }}>
+          <summary><b>{binDistance(bin, coarse)}</b> <BinBadge {...bin} /> · {bin.name || bin.address}</summary>
+          {bin.precision === "station" && <div>{STATION_NOTICE}</div>}
+          {bin.precision === "road" && <div>{ROAD_NOTICE}</div>}
+          <div>주소: {bin.address || "미등록"}</div>
+          <div>세부 위치: {bin.detail || "미등록"}</div>
+          <div>관리기관: {bin.agency || "미등록"}</div>
+          <div>전화: {bin.phone ? <a href={`tel:${bin.phone.replace(/[^0-9+]/g, "")}`}>{bin.phone}</a> : "미등록"}</div>
+          <div>{bin.precision === "station" ? `${directory?.source} · ${bin.baseDate}` : `기준일: ${bin.baseDate || "미등록"}`}</div>
+        </details>
+      ))}
+      <OfficialDirectory data={directory} load={requestDirectory} address={closest?.address} onShow={marker => { if (locating) stopMeasurement(); setEditing(false); setOfficial(marker); }} />
     </section>
   );
-};
-
-
+}

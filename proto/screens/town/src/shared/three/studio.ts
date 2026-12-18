@@ -43,6 +43,7 @@ export function prefersReducedMotion(): boolean {
 export function disposeObject3D(root: THREE.Object3D): void {
   root.traverse((obj) => {
     const mesh = obj as THREE.Mesh;
+    if (obj instanceof THREE.InstancedMesh) obj.dispose();
     if (mesh.geometry) mesh.geometry.dispose();
     const mat = mesh.material;
     if (Array.isArray(mat)) {
@@ -124,11 +125,11 @@ export function createStudioContext(container: HTMLElement, opts: StudioOptions 
   renderer.setPixelRatio(dpr);
   renderer.setSize(width, height, false);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.08;
+  renderer.toneMappingExposure = 0.93;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   if (opts.shadows !== false) {
     renderer.shadowMap.enabled = true;
-    renderer.shadowMap.type = quality.softShadows ? THREE.PCFSoftShadowMap : THREE.PCFShadowMap;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
   }
 
   renderer.domElement.style.width = "100%";
@@ -147,7 +148,7 @@ export function createStudioContext(container: HTMLElement, opts: StudioOptions 
   const roomEnv = new RoomEnvironment();
   const envRT = pmrem.fromScene(roomEnv, 0.04);
   scene.environment = envRT.texture;
-  scene.environmentIntensity = 0.72;
+  scene.environmentIntensity = 0.17;
   roomEnv.dispose();
   pmrem.dispose();
 
@@ -156,13 +157,13 @@ export function createStudioContext(container: HTMLElement, opts: StudioOptions 
   scene.add(hemi);
 
   const keyLight = new THREE.DirectionalLight(0xfffdf8, 1.45);
-  keyLight.position.set(4.2, 6.8, 4.5);
+  keyLight.position.set(-4.2, 6.8, 3.2);
   if (opts.shadows !== false) {
     keyLight.castShadow = true;
     keyLight.shadow.mapSize.set(quality.shadowMapSize, quality.shadowMapSize);
-    keyLight.shadow.bias = -0.0005;
-    keyLight.shadow.normalBias = 0.02;
-    keyLight.shadow.radius = 4;
+    keyLight.shadow.bias = -0.00024;
+    keyLight.shadow.normalBias = 0.011;
+    keyLight.shadow.radius = quality.softShadows ? 2.6 : 1.5;
     const d = 4.2;
     keyLight.shadow.camera.left = -d;
     keyLight.shadow.camera.right = d;
@@ -174,7 +175,7 @@ export function createStudioContext(container: HTMLElement, opts: StudioOptions 
   scene.add(keyLight);
 
   const rimLight = new THREE.DirectionalLight(0xd8f3ee, 0.65);
-  rimLight.position.set(-4.5, 3.2, -3.5);
+  rimLight.position.set(2.3, 2.1, -4.5);
   scene.add(rimLight);
 
   const camera = new THREE.PerspectiveCamera(opts.fov ?? 34, width / height, 0.1, 60);
@@ -390,8 +391,7 @@ export function createStudioContext(container: HTMLElement, opts: StudioOptions 
       camera.updateProjectionMatrix();
       camera.lookAt(curLook);
 
-      const curOff = new THREE.Vector3().subVectors(camera.position, curLook);
-      spherical.setFromVector3(curOff);
+      spherical.setFromVector3(offset.subVectors(camera.position, curLook));
       if (rawT >= 1) {
         desiredSpherical.copy(spherical);
         arcAnim = null;

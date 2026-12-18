@@ -1,4 +1,6 @@
 import * as THREE from "three";
+import { mergeGeometries } from "three/examples/jsm/utils/BufferGeometryUtils.js";
+import { addGrass, addSky, makeGrassTexture, skyPalette } from "./landscape";
 import type { SunPeriod, WeatherCondition } from "@/domain/liveWorld";
 import type { CategoryId } from "@/domain/schemas";
 
@@ -69,30 +71,31 @@ export function clampVisibleWalkPoint(x: number, z: number): { x: number; z: num
   return { x: Math.max(-2.15, Math.min(2.15, nx)), z: Math.max(-0.18, Math.min(2.18, nz)) };
 }
 
-function makeGrassTexture(): THREE.CanvasTexture {
-  const c = document.createElement("canvas");
-  c.width = 256;
-  c.height = 256;
-  const ctx = c.getContext("2d")!;
-  ctx.fillStyle = "#7ac776";
-  ctx.fillRect(0, 0, 256, 256);
-  let seed = 4201;
-  const rand = () => {
-    seed = (seed * 16807) % 2147483647;
-    return (seed - 1) / 2147483646;
-  };
-  for (let i = 0; i < 1600; i++) {
-    const x = rand() * 256;
-    const y = rand() * 256;
-    ctx.fillStyle = rand() > 0.5 ? "rgba(155, 224, 134, 0.32)" : "rgba(62, 140, 74, 0.22)";
-    ctx.fillRect(x, y, 3, 3);
+function paintGeometry(geometry: THREE.BufferGeometry, base: THREE.Color) {
+  geometry.computeBoundingBox();
+  const bounds = geometry.boundingBox!;
+  const p = geometry.getAttribute("position");
+  const colors = [];
+  for (let i = 0; i < p.count; i++) {
+    const height = (p.getY(i) - bounds.min.y) / (bounds.max.y - bounds.min.y);
+    const light = 0.53 + height * 0.54 + 0.07 * Math.sin(p.getX(i) * 21 + p.getZ(i) * 17);
+    colors.push(base.r * light, base.g * (light + 0.05), base.b * (light + 0.11 - height * 0.2));
   }
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  tex.wrapS = THREE.RepeatWrapping;
-  tex.wrapT = THREE.RepeatWrapping;
-  tex.repeat.set(3, 3);
-  return tex;
+  geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+}
+
+function batchPlant(group: THREE.Group, material: THREE.MeshStandardMaterial, shadow: boolean) {
+  const parts = group.children.map(child => {
+    const mesh = child as THREE.Mesh<THREE.BufferGeometry, THREE.MeshStandardMaterial>;
+    const part = mesh.geometry.index ? mesh.geometry.toNonIndexed() : mesh.geometry;
+    paintGeometry(part, mesh.material.color);
+    mesh.updateMatrix();
+    return part.applyMatrix4(mesh.matrix);
+  });
+  const mesh = new THREE.Mesh(mergeGeometries(parts), material);
+  mesh.castShadow = shadow;
+  mesh.receiveShadow = true;
+  group.clear().add(mesh);
 }
 
 function makeRoofTexture(base: string, stripe: string): THREE.CanvasTexture {
@@ -119,7 +122,7 @@ function createCottage(opts: {
   roofStripe: string;
   scale?: number;
   hasAwning?: boolean;
-}): { group: THREE.Group; chimneyTop: THREE.Vector3 } {
+}): { group: THREE.Group; chimneyTop: THREE.Vector3; windows: THREE.MeshStandardMaterial } {
   const g = new THREE.Group();
   const s = opts.scale ?? 1;
 
@@ -129,6 +132,8 @@ function createCottage(opts: {
     new THREE.MeshStandardMaterial({ color: 0x9b9284, roughness: 0.9 }),
   );
   base.position.y = 0.09;
+  paintGeometry(base.geometry, new THREE.Color(0xffffff));
+  base.material.vertexColors = true;
   base.castShadow = true;
   base.receiveShadow = true;
   g.add(base);
@@ -139,6 +144,8 @@ function createCottage(opts: {
     new THREE.MeshStandardMaterial({ color: opts.wallColor, roughness: 0.78 }),
   );
   walls.position.y = 0.54;
+  paintGeometry(walls.geometry, new THREE.Color(0xffffff));
+  walls.material.vertexColors = true;
   walls.castShadow = true;
   walls.receiveShadow = true;
   g.add(walls);
@@ -181,7 +188,6 @@ function createCottage(opts: {
     emissiveIntensity: 0.42,
     roughness: 0.25,
   });
-  winMat.userData.isVillageWindow = true;
   const frameMat = new THREE.MeshStandardMaterial({ color: 0x5c422c, roughness: 0.8 });
   for (const wx of [-0.31, 0.31]) {
     const frame = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.04), frameMat);
@@ -204,7 +210,7 @@ function createCottage(opts: {
   }
 
   g.scale.setScalar(s);
-  return { group: g, chimneyTop: new THREE.Vector3(0.32 * s, 1.48 * s, -0.18 * s) };
+  return { group: g, chimneyTop: new THREE.Vector3(0.32 * s, 1.48 * s, -0.18 * s), windows: winMat };
 }
 
 function createLushTree(opts: {
@@ -749,95 +755,32 @@ function createParkBench3D(x: number, z: number, rotY: number): THREE.Group {
   return g;
 }
 
-function makeSkyDomeTexture(topHex: string, midHex: string, horizonHex: string, groundHex: string): THREE.CanvasTexture {
-  const c = document.createElement("canvas");
-  c.width = 16;
-  c.height = 256;
-  const ctx = c.getContext("2d")!;
-  const grad = ctx.createLinearGradient(0, 0, 0, 256);
-  grad.addColorStop(0.0, topHex);
-  grad.addColorStop(0.38, midHex);
-  grad.addColorStop(0.54, horizonHex);
-  grad.addColorStop(0.66, groundHex);
-  grad.addColorStop(1.0, groundHex);
-  ctx.fillStyle = grad;
-  ctx.fillRect(0, 0, 16, 256);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
-}
-
 export function buildRadiantVillageDiorama(initialStage: 1 | 2 | 3 | 4 | 5 = 1): VillageDioramaHandle {
   const root = new THREE.Group();
   const grassTex = makeGrassTexture();
 
-  // 0. Unified 360° Panoramic Sky Dome + Grounded Rolling Valley + Distant Mountain Ring
-  // (No detached HTML wallpaper — camera orbits one seamless 3D+2.5D world!)
-  const skyTextures: Record<SunPeriod, THREE.CanvasTexture> = {
-    morning: makeSkyDomeTexture("#69bce8", "#bce6f9", "#ffe7c2", "#a5cfa0"),
-    day: makeSkyDomeTexture("#4bb6f0", "#a6e2fa", "#e2f6ec", "#8ac985"),
-    sunset: makeSkyDomeTexture("#3d4587", "#b86b8e", "#f7a46e", "#6d7463"),
-    night: makeSkyDomeTexture("#0c1328", "#1c2b52", "#2d406b", "#1c2a2e"),
-  };
-  const skyDomeMat = new THREE.MeshBasicMaterial({
-    map: skyTextures.day,
-    side: THREE.BackSide,
-    depthWrite: false,
-    fog: false,
-  });
-  const skyDome = new THREE.Mesh(new THREE.SphereGeometry(34, 24, 16), skyDomeMat);
-  root.add(skyDome);
-
-  // Sun / Moon glowing orb inside the 3D sky dome
-  const sunOrbMat = new THREE.MeshBasicMaterial({ color: 0xfff3b8, fog: false });
-  const sunOrb = new THREE.Mesh(new THREE.SphereGeometry(1.15, 16, 12), sunOrbMat);
-  sunOrb.position.set(-12, 13, -18);
-  root.add(sunOrb);
+  const sky = addSky(root);
+  const grass = addGrass(root, groundHeightAt);
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const foliage = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.94 });
 
   // Continuous grounded valley floor extending seamlessly to the horizon
-  const valleyTex = makeGrassTexture();
-  valleyTex.repeat.set(14, 14);
   const valleyMat = new THREE.MeshStandardMaterial({
-    map: valleyTex,
+    map: grassTex,
     color: 0x7bc779,
     roughness: 0.92,
   });
-  const valleyFloor = new THREE.Mesh(new THREE.CircleGeometry(28, 40), valleyMat);
+  const valleyFloor = new THREE.Mesh(new THREE.RingGeometry(3, 16, 64, 16), valleyMat);
+  const positions = valleyFloor.geometry.getAttribute("position");
+  for (let i = 0; i < positions.count; i++) {
+    const r = Math.hypot(positions.getX(i), positions.getY(i));
+    positions.setZ(i, -Math.max(0, r - 6.8) * 0.52);
+  }
+  valleyFloor.geometry.computeVertexNormals();
   valleyFloor.rotation.x = -Math.PI / 2;
   valleyFloor.position.y = -0.14;
   valleyFloor.receiveShadow = true;
   root.add(valleyFloor);
-
-  // Surrounding rolling 2.5D/3D panorama hills & distant mountain silhouettes (grounded on valleyFloor)
-  const midHillMat = new THREE.MeshStandardMaterial({ color: 0x6db973, roughness: 0.9, flatShading: true });
-  const farMtnMat = new THREE.MeshStandardMaterial({ color: 0x6e9eb5, roughness: 0.95, flatShading: true });
-  const midHillSpecs: Array<[number, number, number, number, number]> = [
-    [-7.8, -6.5, 4.6, 1.9, 1],
-    [0.5, -9.2, 5.8, 2.3, 1],
-    [8.2, -6.2, 4.8, 2.0, 1],
-    [10.2, 1.8, 4.4, 1.6, 1],
-    [-9.8, 2.4, 4.5, 1.7, 1],
-    [-6.2, 8.8, 4.8, 1.5, 1],
-    [6.4, 8.6, 4.6, 1.4, 1],
-  ];
-  for (const [hx, hz, rad, height] of midHillSpecs) {
-    const mound = new THREE.Mesh(new THREE.SphereGeometry(rad, 14, 10, 0, Math.PI * 2, 0, Math.PI * 0.5), midHillMat);
-    mound.scale.set(1.25, height / rad, 1.0);
-    mound.position.set(hx, -0.16, hz);
-    mound.receiveShadow = true;
-    root.add(mound);
-  }
-
-  for (let i = 0; i < 14; i++) {
-    const a = (i / 14) * Math.PI * 2 + 0.18;
-    const dist = 17.5 + (i % 3) * 2.2;
-    const h = 3.4 + (i % 4) * 1.15;
-    const r = 3.6 + (i % 3) * 1.1;
-    const peak = new THREE.Mesh(new THREE.ConeGeometry(r, h, 7), farMtnMat);
-    peak.position.set(Math.cos(a) * dist, h * 0.44 - 0.18, Math.sin(a) * dist);
-    peak.rotation.y = i * 0.8;
-    root.add(peak);
-  }
 
   // Distant pine clusters & cozy perimeter cottages anchoring the playable valley into the landscape
   const distantTreeCoords: Array<[number, number, number, boolean]> = [
@@ -854,6 +797,7 @@ export function buildRadiantVillageDiorama(initialStage: 1 | 2 | 3 | 4 | 5 = 1):
   for (const [tx, tz, sc, isPine] of distantTreeCoords) {
     const dt = createLushTree({ x: tx, z: tz, scale: sc, pine: isPine });
     dt.position.y = -0.14;
+    batchPlant(dt, foliage, false);
     root.add(dt);
   }
 
@@ -866,10 +810,10 @@ export function buildRadiantVillageDiorama(initialStage: 1 | 2 | 3 | 4 | 5 = 1):
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1,
   });
-  const farStream = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 9.2), farStreamMat);
+  const farStream = new THREE.Mesh(new THREE.PlaneGeometry(0.92, 2.1), farStreamMat);
   farStream.rotation.x = -Math.PI / 2;
   farStream.rotation.z = -0.26;
-  farStream.position.set(2.8, -0.09, -8.2);
+  farStream.position.set(2.8, -0.09, -4.85);
   root.add(farStream);
 
   // 1. Grounded gently-raised central village meadow terrace (strictly separated Y heights: zero Z-fighting)
@@ -892,11 +836,18 @@ export function buildRadiantVillageDiorama(initialStage: 1 | 2 | 3 | 4 | 5 = 1):
   // Elevated hillside terrace on the back-left
   const hill = new THREE.Mesh(
     new THREE.CylinderGeometry(HILL_TOP_RADIUS, HILL_BASE_RADIUS, 0.34, 24),
-    new THREE.MeshStandardMaterial({ map: grassTex, color: 0x7fd078, roughness: 0.86 }),
+    new THREE.MeshStandardMaterial({ map: grassTex, color: 0xb8d885, roughness: 0.96 }),
   );
   hill.position.set(HILL_CENTER_X, 0.28, HILL_CENTER_Z); // top = 0.45 (HILL_TOP_Y)
   hill.receiveShadow = true;
   root.add(hill);
+  for (const surface of [meadowTop, hill]) {
+    const points = surface.geometry.getAttribute("position");
+    const uv = surface.geometry.getAttribute("uv");
+    for (let i = 0; i < points.count; i++) {
+      uv.setXY(i, (points.getX(i) + surface.position.x) / 7 + 0.5, (points.getZ(i) + surface.position.z) / 7 + 0.5);
+    }
+  }
 
   // 2. Shimmering curved stream + pond (polygonOffset + distinct heights prevent coplanar flicker)
   const streamMat = new THREE.MeshStandardMaterial({
@@ -921,7 +872,8 @@ export function buildRadiantVillageDiorama(initialStage: 1 | 2 | 3 | 4 | 5 = 1):
 
   // Warm sandstone stepping stones (non-glaring color, strictly clear of stream & hill)
   const stoneMat = new THREE.MeshStandardMaterial({
-    color: 0xd4c7ae,
+    color: 0xbdb899,
+    vertexColors: true,
     roughness: 0.9,
     polygonOffset: true,
     polygonOffsetFactor: -1,
@@ -938,12 +890,13 @@ export function buildRadiantVillageDiorama(initialStage: 1 | 2 | 3 | 4 | 5 = 1):
   ];
   for (const [cx, cz, r] of cobbleCoords) {
     const tile = new THREE.Mesh(new THREE.CylinderGeometry(r, r * 1.04, 0.022, 10), stoneMat);
+    paintGeometry(tile.geometry, new THREE.Color(0xffffff));
     tile.position.set(cx, 0.127, cz); // top = 0.138
     tile.receiveShadow = true;
     root.add(tile);
   }
 
-  // 3. 8-Level visual groups (100% parity with pixel game TOWN_8_STAGES!)
+  // 3. 8-Level visual groups
   const levelGroups: Record<number, THREE.Group> = {
     1: new THREE.Group(),
     2: new THREE.Group(),
@@ -998,7 +951,6 @@ export function buildRadiantVillageDiorama(initialStage: 1 | 2 | 3 | 4 | 5 = 1):
   kiosk.rotation.y = 0.35;
   levelGroups[1].add(kiosk);
 
-  // 5 litter cans matching pixel game LITTER_LEFT {1:5, 2:4, 3:3, 4:1, 5+:0}
   const litterCans: THREE.Group[] = [
     createLitterCan3D(-0.18, 1.15, 0.4, 0xd46a6a),
     createLitterCan3D(0.76, 1.35, 1.2, 0x6ea8d8),
@@ -1012,7 +964,12 @@ export function buildRadiantVillageDiorama(initialStage: 1 | 2 | 3 | 4 | 5 = 1):
   const s2Pine = createLushTree({ x: -2.05, z: -1.35, scale: 0.85, pine: true });
   swayTrees.push(s2Pine);
   levelGroups[2].add(s2Pine);
-  levelGroups[2].add(createFlowerCluster(-0.18, 0.98, 0xf27970));
+  const plantFlowers = (level: number, x: number, z: number, color: number) => {
+    const group = createFlowerCluster(x, z, color);
+    batchPlant(group, foliage, false);
+    levelGroups[level].add(group);
+  };
+  plantFlowers(2, -0.18, 0.98, 0xf27970);
 
   // --- LV.3 (새싹 동네: arched wooden bridge + lush trees + Jigu sprout) ---
   const bridge = new THREE.Group();
@@ -1043,7 +1000,7 @@ export function buildRadiantVillageDiorama(initialStage: 1 | 2 | 3 | 4 | 5 = 1):
     [-1.45, 0.86, 0xb88be6],
     [1.82, 1.42, 0xf27970],
   ];
-  s4Flowers.forEach(([fx, fz, col]) => levelGroups[4].add(createFlowerCluster(fx, fz, col)));
+  s4Flowers.forEach(([fx, fz, col]) => plantFlowers(4, fx, fz, col));
 
   const butterflies: Array<{ group: THREE.Group; radius: number; speed: number; phase: number; yBase: number }> = [];
   const bfColors = [0xffd25e, 0xff8fab, 0x8be2ff];
@@ -1181,29 +1138,7 @@ export function buildRadiantVillageDiorama(initialStage: 1 | 2 | 3 | 4 | 5 = 1):
     sanctuarySparkles.push({ mesh: m, bx, bz, phase: i * 0.75 });
   }
 
-  // Floating clouds (always present, drift slowly)
-  const clouds: Array<{ mesh: THREE.Group; baseX: number; speed: number }> = [];
-  const cloudMat = new THREE.MeshStandardMaterial({ color: 0xfffdf8, roughness: 0.9, flatShading: true });
-  [
-    { x: -1.8, y: 2.55, z: -1.6, s: 0.82, sp: 0.14 },
-    { x: 1.7, y: 2.85, z: -0.8, s: 0.68, sp: 0.1 },
-    { x: 0.1, y: 2.68, z: 1.8, s: 0.62, sp: 0.12 },
-  ].forEach((cf) => {
-    const cg = new THREE.Group();
-    [
-      [0, 0, 0, 0.35],
-      [-0.28, -0.04, 0.04, 0.26],
-      [0.28, -0.05, -0.03, 0.25],
-    ].forEach(([cx, cy, cz, r]) => {
-      const p = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), cloudMat);
-      p.position.set(cx, cy, cz);
-      cg.add(p);
-    });
-    cg.position.set(cf.x, cf.y, cf.z);
-    cg.scale.setScalar(cf.s);
-    root.add(cg);
-    clouds.push({ mesh: cg, baseX: cf.x, speed: cf.sp });
-  });
+  for (const tree of swayTrees) batchPlant(tree, foliage, true);
 
   // Chimney smoke puffs
   const smokeMat = new THREE.MeshStandardMaterial({
@@ -1324,17 +1259,27 @@ export function buildRadiantVillageDiorama(initialStage: 1 | 2 | 3 | 4 | 5 = 1):
   let envPeriod: SunPeriod = "day";
   let envWeather: WeatherCondition = "clear";
 
+  const softenRamp: THREE.Material["onBeforeCompile"] = (shader) => {
+    shader.fragmentShader = shader.fragmentShader.replace("#include <opaque_fragment>", `
+      float light = dot(normal, directionalLights[0].direction);
+      float ramp = smoothstep(.08, .48, light);
+      outgoingLight *= mix(vec3(.79,.87,1.), vec3(1.08,1.04,.98), ramp);
+      float luma = dot(outgoingLight, vec3(.2126,.7152,.0722));
+      outgoingLight = max(mix(vec3(luma),outgoingLight,1.065),vec3(0.));
+      #include <opaque_fragment>
+    `);
+  };
+  root.traverse(obj => {
+    if (obj instanceof THREE.Mesh && obj.material instanceof THREE.MeshStandardMaterial) {
+      obj.material.onBeforeCompile = softenRamp;
+    }
+  });
+
   const setEnvironment = (period: SunPeriod, weather: WeatherCondition, glow: number) => {
     envPeriod = period;
     envWeather = weather;
-    skyDomeMat.map = skyTextures[period];
-    skyDomeMat.needsUpdate = true;
-    sunOrbMat.color.setHex(period === "night" ? 0xfff2c2 : period === "sunset" ? 0xffb36b : 0xfff5c8);
-    sunOrb.position.set(
-      period === "morning" ? -14 : period === "sunset" ? 14 : -8,
-      period === "sunset" ? 6.5 : period === "night" ? 13 : 14.5,
-      -18,
-    );
+    sky.setEnvironment(period, weather);
+    grass.tint.value.setHex(skyPalette(period, weather).horizon).lerp(new THREE.Color(0xfff2b4), 0.4);
     const isRain = weather === "rain" || weather === "heavy_rain" || weather === "drizzle" || weather === "thunder";
     const isSnow = weather === "snow";
     for (const d of drops) {
@@ -1346,25 +1291,21 @@ export function buildRadiantVillageDiorama(initialStage: 1 | 2 | 3 | 4 | 5 = 1):
       ff.mesh.visible = currentLevel >= 3 && (period === "night" || glow > 0.6);
     }
     const winIntensity = period === "night" ? 1.35 : period === "sunset" ? 0.85 : 0.35;
-    root.traverse((obj) => {
-      const mat = (obj as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-      if (mat && mat.userData?.isVillageWindow) {
-        mat.emissiveIntensity = winIntensity;
-      }
-    });
+    mainCottage.windows.emissiveIntensity = winIntensity;
+    marketCottage.windows.emissiveIntensity = winIntensity;
     lampMat.emissiveIntensity = period === "night" ? 1.5 : period === "sunset" ? 1.0 : 0.45;
   };
 
   const LITTER_BY_LEVEL: Record<number, number> = { 1: 5, 2: 4, 3: 3, 4: 1 };
   const MEADOW_PALETTE_8 = [
     0x9ba690, // Lv.1 회색 동네
-    0x96be8a, // Lv.2 첫 정리
-    0x88cc82, // Lv.3 새싹 동네
-    0x7ed47d, // Lv.4 초록 골목
-    0x71d678, // Lv.5 깨끗한 거리
-    0x68d774, // Lv.6 쉼터 동네
-    0x60d872, // Lv.7 작은 숲
-    0x56dc72, // Lv.8 지구가 웃는 동네
+    0xa3b584, // Lv.2 첫 정리
+    0xa7c97c, // Lv.3 새싹 동네
+    0xa5ca70, // Lv.4 초록 골목
+    0xa2cc69, // Lv.5 깨끗한 거리
+    0xa1ce66, // Lv.6 쉼터 동네
+    0x9fd162, // Lv.7 작은 숲
+    0x9ed35c, // Lv.8 지구가 웃는 동네
   ];
 
   let currentLevel = 1;
@@ -1382,8 +1323,6 @@ export function buildRadiantVillageDiorama(initialStage: 1 | 2 | 3 | 4 | 5 = 1):
     const colHex = MEADOW_PALETTE_8[lv - 1];
     meadowMat.color.setHex(colHex);
     valleyMat.color.setHex(colHex);
-    midHillMat.color.setHex(lv === 1 ? 0x899482 : lv <= 3 ? 0x78b275 : 0x5eb46c);
-    farMtnMat.color.setHex(lv === 1 ? 0x8d959b : 0x6ea0b8);
     // Lv.1 회색 지구이 → Lv.2+ 선명한 푸른 지구이
     jigu.sphereMat.color.setHex(lv === 1 ? 0x8ea4b5 : 0x4ba9f0);
     jigu.landMat.color.setHex(lv === 1 ? 0x87998c : 0x43c674);
@@ -1400,6 +1339,7 @@ export function buildRadiantVillageDiorama(initialStage: 1 | 2 | 3 | 4 | 5 = 1):
     setLevel(STAGE5_TO_LEVEL8[stage]);
   };
   setStage(initialStage);
+  setEnvironment("day", "clear", 0);
 
   const setPetTarget = (x: number, z: number) => {
     const clamped = clampVisibleWalkPoint(x, z);
@@ -1463,7 +1403,7 @@ export function buildRadiantVillageDiorama(initialStage: 1 | 2 | 3 | 4 | 5 = 1):
 
   const getPetPos = () => jigu.group.position.clone();
 
-  const smokeOrigin = mainCottage.group.position.clone().add(mainCottage.chimneyTop);
+  const smokeOrigin = mainCottage.chimneyTop.clone().applyQuaternion(mainCottage.group.quaternion).add(mainCottage.group.position);
 
   const update = (elapsed: number, dt: number) => {
     // Windmill blades spin gracefully (Lv.7+) + interactive boost on tap
@@ -1497,27 +1437,18 @@ export function buildRadiantVillageDiorama(initialStage: 1 | 2 | 3 | 4 | 5 = 1):
     if (cottagePulseTimer > 0) {
       cottagePulseTimer = Math.max(0, cottagePulseTimer - dt);
       const pulse = 0.65 + Math.abs(Math.sin(cottagePulseTimer * Math.PI * 2.5)) * 1.1;
-      mainCottage.group.traverse((obj) => {
-        const mat = (obj as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
-        if (mat && mat.userData?.isVillageWindow) {
-          mat.emissiveIntensity = pulse;
-        }
-      });
+      mainCottage.windows.emissiveIntensity = pulse;
     }
 
     // Gentle tree breeze
     // 바람 세기가 천천히 일렁이는 돌풍 계수 (0.55~1.45)
-    const gust = 1 + 0.45 * Math.sin(elapsed * 0.37) * Math.sin(elapsed * 0.11 + 1.3);
+    const wind = motion.matches ? 0 : elapsed;
+    sky.update(wind);
+    grass.time.value = wind;
+    const gust = 1 + 0.45 * Math.sin(wind * 0.37) * Math.sin(wind * 0.11 + 1.3);
     for (let i = 0; i < swayTrees.length; i++) {
-      swayTrees[i].rotation.z = Math.sin(elapsed * 1.4 + i * 0.9) * 0.032 * gust;
-      swayTrees[i].rotation.x = Math.sin(elapsed * 0.9 + i * 1.7) * 0.012 * gust;
-    }
-
-    // Clouds bob and drift softly
-    for (let i = 0; i < clouds.length; i++) {
-      const cl = clouds[i];
-      cl.mesh.position.x = cl.baseX + Math.sin(elapsed * cl.speed * 0.6 + i * 2) * 1.5;
-      cl.mesh.position.y += Math.sin(elapsed * 0.9 + i) * 0.0008;
+      swayTrees[i].rotation.z = Math.sin(wind * 1.4 + i * 0.9) * 0.032 * gust;
+      swayTrees[i].rotation.x = Math.sin(wind * 0.9 + i * 1.7) * 0.012 * gust;
     }
 
     // Chimney smoke rise (Lv.2+)

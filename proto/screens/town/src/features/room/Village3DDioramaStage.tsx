@@ -24,6 +24,7 @@ import {
   type VillageDioramaHandle,
 } from "@/shared/three/villageDiorama";
 import { VillageShowcasePanel } from "./VillageShowcasePanel";
+import { skyPalette } from "@/shared/three/landscape";
 
 export interface Village3DDioramaStageProps {
   actualLevel: TownLevel8;
@@ -78,7 +79,6 @@ const CAM_PRESETS: Record<CamPresetId, { label: string; shot: CameraShot; mid: C
 const LIGHT_PALETTE: Record<
   SunPeriod,
   {
-    fogColor: number;
     hemiSky: number;
     hemiGround: number;
     hemiIntensity: number;
@@ -89,9 +89,8 @@ const LIGHT_PALETTE: Record<
   }
 > = {
   morning: {
-    fogColor: 0xf4e3c8,
     hemiSky: 0xfff3dc,
-    hemiGround: 0xd9e8d2,
+    hemiGround: 0x829bca,
     hemiIntensity: 0.98,
     keyColor: 0xffe4b8,
     keyIntensity: 1.42,
@@ -99,17 +98,15 @@ const LIGHT_PALETTE: Record<
     rimIntensity: 0.76,
   },
   day: {
-    fogColor: 0xcbeeff,
-    hemiSky: 0xffffff,
-    hemiGround: 0xd4ead3,
-    hemiIntensity: 1.02,
-    keyColor: 0xfffcf4,
-    keyIntensity: 1.5,
-    rimColor: 0xcfeff8,
-    rimIntensity: 0.68,
+    hemiSky: 0xe2f1ff,
+    hemiGround: 0x879dc6,
+    hemiIntensity: 1.22,
+    keyColor: 0xffe1a8,
+    keyIntensity: 2.16,
+    rimColor: 0xffefc1,
+    rimIntensity: 1.12,
   },
   sunset: {
-    fogColor: 0xe8a782,
     hemiSky: 0xffcda2,
     hemiGround: 0xa08899,
     hemiIntensity: 0.86,
@@ -119,7 +116,6 @@ const LIGHT_PALETTE: Record<
     rimIntensity: 0.88,
   },
   night: {
-    fogColor: 0x243354,
     hemiSky: 0x7b96cc,
     hemiGround: 0x243140,
     hemiIntensity: 0.68,
@@ -287,9 +283,8 @@ export const Village3DDioramaStage: React.FC<Village3DDioramaStageProps> = ({
     const diorama = dioramaRef.current;
     if (!studio || !diorama) return;
     diorama.setEnvironment(sun.period, weather.condition as WeatherCondition, sun.glow);
-    const cloudy = weather.condition === "cloudy" || weather.condition === "rain" || weather.condition === "heavy_rain";
-    // Blend rolling valley & distant mountains seamlessly into the 360° sky dome horizon
-    studio.scene.fog = new THREE.FogExp2(lights.fogColor, cloudy ? 0.032 : 0.017);
+    const { cloudy, horizon } = skyPalette(sun.period, weather.condition);
+    studio.scene.fog = new THREE.Fog(horizon, 7, cloudy ? 26 : 39);
     studio.lights.hemi.color.setHex(lights.hemiSky);
     studio.lights.hemi.groundColor.setHex(lights.hemiGround);
     studio.lights.hemi.intensity = cloudy ? lights.hemiIntensity * 0.85 : lights.hemiIntensity;

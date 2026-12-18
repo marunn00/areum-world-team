@@ -258,7 +258,7 @@ const RoomTab: React.FC = () => {
         ))}
       </div>
       {activeSeg === "room" && <RoomSection aw={aw} />}
-      {activeSeg === "map" && <NearbyDropoffMap spatial={spatial} regionDemo={region.isDemo} />}
+      {activeSeg === "map" && <NearbyDropoffMap spatial={spatial} />}
       {ENABLE_LEGACY_EXTRAS && activeSeg === "ach" && <AchievementSection />}
     </div>
   );
