@@ -146,8 +146,13 @@ test('저장된 값이 깨져도 빈 기록으로 시작한다', () => {
   const m = memory(); m.setItem('aw.records', '{oops');
   assert.deepEqual(createRecords(m).list(), []);
 });
-test('가이드 주소: 가이드 도감 이름으로 넘긴다', () => {
-  assert.equal(new URLSearchParams(guideUrl('milk').split('?')[1]).get('item'), '흰 우유팩');
+test('가이드 주소: G3로 바로 가고, 가이드 도감 이름·수거통·버리는 법을 넘긴다', () => {
+  const [path, query] = guideUrl('milk').split('?');
+  const q = new URLSearchParams(query);
+  assert.equal(path, '../guide/disposal.html');
+  assert.equal(q.get('item'), '흰 우유팩');
+  assert.equal(q.get('bin'), ITEMS.milk.bin);
+  assert.equal(q.get('how'), ITEMS.milk.how);
   assert.equal(new URLSearchParams(guideUrl('pet').split('?')[1]).get('from'), 'home');
 });
 

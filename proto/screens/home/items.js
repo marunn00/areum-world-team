@@ -133,4 +133,8 @@ export function searchItems(query, items = ITEMS) {
 }
 
 // 가이드로 품목 넘기기. 형식은 가이드 PR(#6)이 제안한 ?item=&from=home
-export const guideUrl = (key) => `../guide/?${new URLSearchParams({ item: ITEMS[key].guide ?? ITEMS[key].name, from: 'home' })}`;
+// 가이드 G3(수거통과 배출 방법)로 바로 간다. 가이드에 없는 품목은 G3가 bin·how로 간단 카드를 보여 준다 (가이드 PR #10)
+export const guideUrl = (key) => {
+  const it = ITEMS[key];
+  return `../guide/disposal.html?${new URLSearchParams({ item: it.guide ?? it.name, bin: it.bin, how: it.how, from: 'home' })}`;
+};
