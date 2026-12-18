@@ -38,12 +38,7 @@ const Village3DDioramaStage = lazy3D(
   () => import("./Village3DDioramaStage").then((m) => m.Village3DDioramaStage),
   440,
 );
-const VillagePixelGameStage = lazy3D(
-  () => import("./VillagePixelGameStage").then((m) => m.VillagePixelGameStage),
-  420,
-);
 
-type StageMode = "3d" | "pixel";
 type ActiveSheet = "location" | "jigu" | "decor" | "agent" | "bins" | "book" | "quiz" | null;
 
 const DECOR_GROUPS: Array<{ type: DecorItem["type"]; label: string }> = [
@@ -110,7 +105,6 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({ aw, vi
   const detectLocation = useLiveWorldStore((s) => s.detectLocation);
   const refreshWeather = useLiveWorldStore((s) => s.refreshWeather);
 
-  const [mode, setMode] = useState<StageMode>("3d");
   // aw.records가 비어 있는 동안만 Lv.8 완성 마을을 시연용 예시로 보여준다. 상위에서 isDemo가 바뀌면 이 화면을 새로 만든다.
   const [previewLevel, setPreviewLevel] = useState<TownLevel8 | null>(() => (aw.isDemo ? DEMO_TOWN_LEVEL : null));
   const [sheet, setSheet] = useState<ActiveSheet>(null);
@@ -468,64 +462,23 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({ aw, vi
         </div>
       </div>
 
-      {/* (1) 3D 입체 디오라마 + 2.5D 파노라마 + 픽셀 기능 동일 또는 (2) 60fps 픽셀 게임 + 2.5D 파노라마 */}
-      <div className="unified-mode-bar two-col" role="tablist" aria-label="마을 시각화 모드 선택">
-        {(
-          [
-            { id: "3d", label: "3D 입체 디오라마 · 2.5D" },
-            { id: "pixel", label: "60fps 픽셀 게임 · 2.5D" },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            aria-selected={mode === tab.id}
-            className={`unified-mode-tab${mode === tab.id ? " on" : ""}`}
-            onClick={() => setMode(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {/* 선택된 시각화 스테이지 */}
-      {mode === "3d" && (
-        <Village3DDioramaStage
-          actualLevel={actualLevel}
-          previewLevel={previewLevel}
-          onSelectPreviewLevel={setPreviewLevel}
-          completedDisposals={completedDisposals}
-          timeMode={timeMode}
-          weather={effectiveWeather}
-          lat={lat}
-          lon={lon}
-          binSkin={prefs.skin}
-          binHat={prefs.hat}
-          onPetTap={() => setAgentReply("기분 좋아! 오늘도 깨끗하게 분리배출해 줘서 고마워.")}
-          onBinTap={() => showToast("통 친구: 꾸미기에서 내 색깔과 모자를 바꿔 봐!")}
-          stageOverlay={stageOverlay}
-          growthBar={attachedGrowthBar}
-        />
-      )}
-      {mode === "pixel" && (
-        <VillagePixelGameStage
-          actualLevel={actualLevel}
-          previewLevel={previewLevel}
-          onSelectPreviewLevel={setPreviewLevel}
-          completedDisposals={completedDisposals}
-          timeMode={timeMode}
-          weather={effectiveWeather}
-          lat={lat}
-          lon={lon}
-          binSkin={prefs.skin}
-          binHat={prefs.hat}
-          onPetTap={() => setAgentReply("콩콩! 동네가 더 맑아지고 있어. 궁금한 쓰레기가 있으면 물어봐!")}
-          onBinTap={() => showToast("통 친구: 꾸미기에서 내 색깔과 모자를 바꿔 봐!")}
-          stageOverlay={stageOverlay}
-          growthBar={attachedGrowthBar}
-        />
-      )}
+      {/* 3D 입체 디오라마 + 2.5D 파노라마 */}
+      <Village3DDioramaStage
+        actualLevel={actualLevel}
+        previewLevel={previewLevel}
+        onSelectPreviewLevel={setPreviewLevel}
+        completedDisposals={completedDisposals}
+        timeMode={timeMode}
+        weather={effectiveWeather}
+        lat={lat}
+        lon={lon}
+        binSkin={prefs.skin}
+        binHat={prefs.hat}
+        onPetTap={() => setAgentReply("기분 좋아! 오늘도 깨끗하게 분리배출해 줘서 고마워.")}
+        onBinTap={() => showToast("통 친구: 꾸미기에서 내 색깔과 모자를 바꿔 봐!")}
+        stageOverlay={stageOverlay}
+        growthBar={attachedGrowthBar}
+      />
 
       {/* 게임 페이지 핵심 4액션 바 (지구이 백과 · 동네 수거함 · 도감 8종 · 1분 퀴즈) */}
       <div className="unified-action-grid" role="group" aria-label="우리 동네 게임 메뉴">
@@ -618,7 +571,7 @@ export const VillageUnifiedStage: React.FC<VillageUnifiedStageProps> = ({ aw, vi
           <div>
             <b>내 통 친구 캐릭터</b>
             <p className="tiny" style={{ margin: "3px 0 0" }}>
-              색깔과 모자를 바꾸면 3D 디오라마와 2.5D 픽셀 마을의 통 친구에게 바로 적용돼요.
+              색깔과 모자를 바꾸면 3D 디오라마의 통 친구에게 바로 적용돼요.
             </p>
           </div>
         </div>

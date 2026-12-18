@@ -345,7 +345,7 @@ export const Village3DDioramaStage: React.FC<Village3DDioramaStageProps> = ({
       <div className={`village-3d-shell${expanded ? " fullscreen" : ""}`}>
         {webglFailed ? (
           <div className="stage-fallback">
-            3D WebGL을 지원하지 않는 환경이에요. 위 탭에서 <b>픽셀 게임 · 2.5D</b> 모드로 전환해 주세요.
+            이 기기에서는 3D 마을을 열 수 없어요. 아래 단계 설명과 도감은 그대로 쓸 수 있어요.
           </div>
         ) : (
           <div
@@ -418,7 +418,7 @@ export const Village3DDioramaStage: React.FC<Village3DDioramaStageProps> = ({
 
       {growthBar}
 
-      {/* Lv.8 → Lv.1 역순 가이드 설명 & 픽셀 게임 동일 기능 제어 */}
+      {/* Lv.8 → Lv.1 역순 가이드 설명  */}
       <VillageShowcasePanel
         activeLevel={activeLevel}
         actualLevel={actualLevel}

@@ -244,16 +244,6 @@ export const DomainEventSchema = z.discriminatedUnion("type", [
 
 export type DomainEvent = z.infer<typeof DomainEventSchema>;
 
-export interface DotArtItem {
-  id: string;
-  label: string;
-  createdAt: number;
-  size: number;
-  palette: string[];
-  /** Base-36 palette index per pixel (length = size * size, "." = transparent) */
-  grid: string;
-}
-
 export interface UserPrefs {
   skin: string;
   hat: string;
@@ -283,7 +273,6 @@ export interface UserPrefs {
   notifiedRadarIds: string[];
   agentAutopilot: boolean;
   onboardingCompleted?: boolean;
-  dotItems?: DotArtItem[];
 }
 
 export const DEFAULT_PREFS: UserPrefs = {
@@ -302,5 +291,4 @@ export const DEFAULT_PREFS: UserPrefs = {
   notifiedRadarIds: [],
   agentAutopilot: true,
   onboardingCompleted: false,
-  dotItems: [],
 };

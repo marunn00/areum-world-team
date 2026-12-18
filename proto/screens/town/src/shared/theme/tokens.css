@@ -3756,7 +3756,7 @@ button.hud-hint {
   object-fit: contain;
 }
 
-/* ───────── 통합 3D 디오라마 + 60fps 픽셀 게임 + 지구이 에이전트 ───────── */
+/* ───────── 통합 3D 디오라마 + 지구이 에이전트 ───────── */
 .unified-world-card {
   padding: 14px;
   display: grid;
@@ -3791,42 +3791,10 @@ button.hud-hint {
   font-weight: 700;
 }
 
-.unified-mode-bar {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 6px;
-  padding: 4px;
-  background: var(--cream);
-  border: 2px solid var(--ol);
-  box-shadow: var(--box2);
-}
 
-.unified-mode-bar.two-col {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
 
-.unified-mode-tab {
-  min-height: 44px;
-  padding: 6px 8px;
-  border: 0;
-  background: transparent;
-  color: var(--sub);
-  font: 700 12.5px/1.25 var(--f-ui);
-  cursor: pointer;
-  word-break: keep-all;
-  transition: background-color 0.16s ease, color 0.16s ease, transform 0.12s ease;
-}
 
-.unified-mode-tab:hover {
-  color: var(--ink);
-  background: rgba(255, 255, 255, 0.55);
-}
 
-.unified-mode-tab.on {
-  background: var(--ink);
-  color: #fffdf7;
-  box-shadow: 0 2px 6px rgba(43, 43, 58, 0.18);
-}
 
 .unified-stage-wrap {
   display: grid;
@@ -3853,46 +3821,10 @@ button.hud-hint {
   padding: 4px 9px;
 }
 
-.pixel-game-shell {
-  position: relative;
-  width: 100%;
-  height: 390px;
-  border: 2.5px solid var(--ol);
-  overflow: hidden;
-  background: #9edcff;
-  box-shadow: var(--box);
-}
 
-@media (min-width: 768px) {
-  .pixel-game-shell {
-    height: 480px;
-  }
-}
 
-.pixel-game-canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
-  cursor: pointer;
-  touch-action: manipulation;
-}
 
-.pixel-game-caption {
-  position: absolute;
-  left: 10px;
-  right: 10px;
-  bottom: 10px;
-  padding: 6px 10px;
-  background: rgba(255, 253, 247, 0.9);
-  border: 2px solid var(--ol);
-  font: 700 12px/1.35 var(--f-ui);
-  color: var(--ink);
-  box-shadow: var(--box2);
-  pointer-events: none;
-  word-break: keep-all;
-}
+
 
 .jigu-agent-box {
   background: var(--cream);
@@ -3989,30 +3921,25 @@ button.hud-hint {
   line-height: 1.25;
 }
 
-.unified-mode-tab:focus-visible,
 .unified-act-btn:focus-visible,
 .village-cam-btn:focus-visible {
   outline: 3px solid var(--green);
   outline-offset: 2px;
 }
 
-/* 2.5D 파노라마 배경 레이어 (3D 디오라마 + 픽셀 게임 공용 GPU 합성) */
-.village-3d-shell.has-pano-25d,
-.pixel-game-shell.has-pano-25d {
+/* 2.5D 파노라마 배경 레이어 (3D 디오라마 GPU 합성) */
+.village-3d-shell.has-pano-25d {
   isolation: isolate;
 }
 
-.village-3d-shell.has-pano-25d .stage-canvas,
-.pixel-game-shell.has-pano-25d .pixel-game-canvas {
+.village-3d-shell.has-pano-25d .stage-canvas {
   position: relative;
   z-index: 2;
   background: transparent;
 }
 
 .village-3d-shell.has-pano-25d .village-hud-bar,
-.village-3d-shell.has-pano-25d .village-cam-bar,
-.pixel-game-shell.has-pano-25d .village-hud-bar,
-.pixel-game-shell.has-pano-25d .pixel-game-caption {
+.village-3d-shell.has-pano-25d .village-cam-bar {
   z-index: 4;
 }
 
@@ -4064,14 +3991,6 @@ button.hud-hint {
   pointer-events: none;
 }
 
-.pixel-game-canvas.grounded {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  width: 100%;
-  height: 100%;
-  background: transparent;
-}
 
 .pano-25d-img {
   position: absolute;
@@ -4425,14 +4344,13 @@ button.hud-hint {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .unified-mode-tab,
-  .unified-act-btn,
-  .pano-world-stage,
-  .pano-25d-parallax,
-  .pano-25d-img,
-  .stage-jigu-trigger,
-  .stage-decor-head,
-  .stage-landmark-btn {
+.unified-act-btn,
+.pano-world-stage,
+.pano-25d-parallax,
+.pano-25d-img,
+.stage-jigu-trigger,
+.stage-decor-head,
+.stage-landmark-btn {
     transition: none;
   }
 }
@@ -4519,4 +4437,26 @@ button:has(> span:only-child > svg:only-child),
 }
 .tabbar svg {
   display: block;
+}
+
+/* 따뜻한 햇살 번짐과 먼 공기감: 3D 마을 위에 얹는 가벼운 그라데이션 한 겹 (GPU 합성, 입력 통과) */
+.village-3d-shell::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background:
+    radial-gradient(120% 70% at 12% 0%, rgba(255, 236, 190, 0.34), rgba(255, 236, 190, 0) 62%),
+    linear-gradient(to bottom, rgba(214, 236, 255, 0.14), rgba(214, 236, 255, 0) 38%),
+    radial-gradient(130% 100% at 50% 50%, rgba(0, 0, 0, 0) 62%, rgba(43, 43, 58, 0.16) 100%);
+  mix-blend-mode: soft-light;
+  animation: village-sun-breathe 9s ease-in-out infinite alternate;
+}
+@keyframes village-sun-breathe {
+  from { opacity: 0.78; }
+  to { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .village-3d-shell::after { animation: none; }
 }

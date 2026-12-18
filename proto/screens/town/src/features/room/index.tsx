@@ -1,17 +1,14 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { useAppStore } from "@/core/featureRegistry";
 import { ENABLE_LEGACY_EXTRAS } from "@/core/legacyExtras";
 import { useAppData } from "@/core/useAppData";
 import { useAwRecords, useAwRegion } from "@/core/useAwStorage";
-import { appendEvent, updatePrefs } from "@/core/db";
 import { ACHIEVEMENTS } from "@/domain/achievements";
 import type { AwSummary } from "@/domain/awData";
-import { imageFileToDotArt, STARTER_DOT_ITEMS } from "@/domain/dotArt";
+import { computeGraduation, GRADUATE_AT } from "@/domain/graduation";
 import { CATS } from "@/domain/kb";
-import {
-  type CategoryId,
-  type DotArtItem,
-} from "@/domain/schemas";
+import type { CategoryId } from "@/domain/schemas";
+import { BIN_FRIENDS, BIN_OF, BinSprite, ItemSprite, type ItemSpriteKey } from "@/shared/pixel/sprites";
 import { computeEcoImpact, computeVillageGrowth } from "@/domain/villageGrowth";
 import {
   loadDropoffBundle,
@@ -20,9 +17,9 @@ import {
   type RegionSpatialData,
 } from "@/domain/localDropoff";
 import { lazy3D } from "@/shared/components/Lazy3D";
-import { ItemSprite } from "@/shared/pixel/sprites";
 import { BottomSheet } from "@/shared/ui/BottomSheet";
 import { VillageUnifiedStage } from "./VillageUnifiedStage";
+import "./helpPanel.css";
 
 const NearbyDropoffMap = lazy3D(
   () => import("@/features/local/NearbyDropoffMap").then((m) => m.NearbyDropoffMap),
@@ -37,236 +34,78 @@ const SEGS: Array<{ id: Seg; label: string }> = [
   { id: "ach", label: "도전과제(16)" },
 ];
 
-const catName = (c: string) => CATS[c as CategoryId]?.name ?? c;
+const CATEGORY_ITEM_SPRITE: Partial<Record<CategoryId, ItemSpriteKey>> = {
+  pet: "pet",
+  can: "can",
+  glass: "glass",
+  carton: "milk",
+  paper: "box",
+  plastic: "delivery",
+};
 
-const DotArtSvg: React.FC<{ item: DotArtItem }> = ({ item }) => {
-  const rects: React.ReactElement[] = [];
-  for (let i = 0; i < item.grid.length; i++) {
-    const ch = item.grid[i];
-    if (ch === ".") continue;
-    const palIdx = parseInt(ch, 36);
-    const fill = item.palette[palIdx];
-    if (!fill) continue;
-    const x = i % item.size;
-    const y = Math.floor(i / item.size);
-    rects.push(<rect key={i} x={x} y={y} width={1.04} height={1.04} fill={fill} />);
-  }
+const CategoryIcon: React.FC<{ category: CategoryId }> = ({ category }) => {
+  const sprite = CATEGORY_ITEM_SPRITE[category];
+  const friend = BIN_FRIENDS.find((f) => f.k === (BIN_OF[category] ?? "general"));
   return (
-    <svg viewBox={`0 0 ${item.size} ${item.size}`} shapeRendering="crispEdges" style={{ width: 44, height: 44 }} aria-hidden="true">
-      {rects}
-    </svg>
+    <span className="eco-cat-icon" aria-hidden="true">
+      {sprite ? <ItemSprite name={sprite} /> : friend ? <BinSprite colors={friend.c} /> : null}
+    </span>
   );
 };
 
-const LegacyExtras: React.FC = () => {
-  const { prefs, derived } = useAppData();
-  const showToast = useAppStore((s) => s.showToast);
-  const dotInputRef = useRef<HTMLInputElement>(null);
-  const [dotBusy, setDotBusy] = useState(false);
-  const [guideSheet, setGuideSheet] = useState<"dot" | "grad" | null>(null);
-  const dotItems = prefs.dotItems ?? [];
+const catName = (c: string) => CATS[c as CategoryId]?.name ?? c;
 
-  const cats = Object.keys(derived.mastery) as CategoryId[];
-  const mastered = cats.filter((c) => derived.mastery[c].stage === "mastered");
-  const graduated = cats.filter((c) => derived.mastery[c].stage === "graduated");
-
-  const handleAddDotPhoto = async (file: File | undefined) => {
-    if (!file) return;
-    setDotBusy(true);
-    try {
-      const created = await imageFileToDotArt(file);
-      const next = [created, ...dotItems].slice(0, 24);
-      await updatePrefs({ dotItems: next });
-      showToast(`'${created.label}' 사진 도트 아이템을 수집했어요!`);
-    } catch {
-      showToast("사진을 도트로 변환하지 못했어요. 다른 이미지를 선택해 주세요.");
-    } finally {
-      setDotBusy(false);
-      if (dotInputRef.current) dotInputRef.current.value = "";
-    }
-  };
-
-  const removeDotItem = async (id: string) => {
-    await updatePrefs({ dotItems: dotItems.filter((d) => d.id !== id) });
-    showToast("도트 아이템을 보관함에서 뺐어요.");
-  };
-
-  const confirmGrad = async (c: CategoryId) => {
-    await updatePrefs({ graduatedConfirmed: { ...prefs.graduatedConfirmed, [c]: Date.now() } });
-    await appendEvent("MASTERY_STAGE_CHANGED", { category: c, prevStage: 3, nextStage: 4 });
-    showToast(`${catName(c)} 친구가 졸업했어요!`);
-  };
-
-  const resume = async (c: CategoryId) => {
-    const next = { ...prefs.graduatedConfirmed };
-    delete next[c];
-    await updatePrefs({ graduatedConfirmed: next });
-    await appendEvent("MASTERY_STAGE_CHANGED", { category: c, prevStage: 4, nextStage: 3 });
-    showToast(`${catName(c)} 친구와 다시 연습해요.`);
-  };
-
-
+const HelpPanel: React.FC<{ aw: AwSummary }> = ({ aw }) => {
+  const [sheet, setSheet] = useState<"help" | "grad" | null>(null);
+  const { progress, graduated } = computeGraduation(aw);
   return (
-    <>
-          <button
-            type="button"
-            className="btn"
-            style={{ justifyContent: "space-between", width: "100%", minHeight: 46 }}
-            aria-haspopup="dialog"
-            onClick={() => setGuideSheet("dot")}
-          >
-            <span>사진 도트 아이템 수집 ({STARTER_DOT_ITEMS.length + dotItems.length}개)</span>
-            <span aria-hidden="true">▸</span>
-          </button>
-          <button
-            type="button"
-            className="btn"
-            style={{ justifyContent: "space-between", width: "100%", minHeight: 46 }}
-            aria-haspopup="dialog"
-            onClick={() => setGuideSheet("grad")}
-          >
-            <span>
-              졸업식 · 마당 졸업 도우미 ({graduated.length}명
-              {mastered.length > 0 ? ` · 준비 ${mastered.length}` : ""})
-            </span>
-            <span aria-hidden="true">▸</span>
-          </button>
-
-      {/* 사진 도트 아이템 수집 모달 (EXIF 자동 제거 유지) */}
-      <BottomSheet
-        open={guideSheet === "dot"}
-        title={`사진 도트 아이템 수집 (${STARTER_DOT_ITEMS.length + dotItems.length}개)`}
-        onClose={() => setGuideSheet(null)}
-      >
-        <p className="sub-text" style={{ marginTop: 0 }}>
-          분리배출한 물건 사진을 올리면 위치 정보(EXIF)를 자동으로 지우고 16×16 도트 아이템으로 보관해요.
-        </p>
-        <input
-          ref={dotInputRef}
-          type="file"
-          accept="image/*"
-          style={{ display: "none" }}
-          onChange={(e) => void handleAddDotPhoto(e.target.files?.[0])}
-        />
-        <div
-          style={{
-            display: "grid",
-            gridTemplateColumns: "repeat(auto-fill, minmax(76px, 1fr))",
-            gap: 8,
-          }}
-        >
-          {STARTER_DOT_ITEMS.map((st) => (
-            <div
-              key={st.id}
-              style={{
-                background: "var(--cream)",
-                border: "1px solid var(--line)",
-                padding: 8,
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: 4,
-              }}
-            >
-              <div style={{ width: 42, height: 42 }}>
-                <ItemSprite name={st.sprite} />
-              </div>
-              <span className="tiny" style={{ margin: 0, textAlign: "center" }}>{st.label}</span>
-            </div>
-          ))}
-          {dotItems.map((it) => (
-            <button
-              key={it.id}
-              type="button"
-              title="누르면 보관함에서 제거"
-              onClick={() => void removeDotItem(it.id)}
-              style={{
-                background: "#fff",
-                border: "1px solid var(--line)",
-                padding: 8,
-                display: "flex",
-                flexDirection: "column",
-                alignItems: "center",
-                gap: 4,
-                cursor: "pointer",
-              }}
-            >
-              <DotArtSvg item={it} />
-              <span className="tiny" style={{ margin: 0, textAlign: "center", overflow: "hidden", textOverflow: "ellipsis", maxWidth: "100%" }}>
-                {it.label}
-              </span>
-            </button>
-          ))}
-          <button
-            type="button"
-            disabled={dotBusy}
-            onClick={() => dotInputRef.current?.click()}
-            style={{
-              background: "transparent",
-              border: "1.5px dashed var(--line)",
-              padding: 8,
-              minHeight: 78,
-              display: "flex",
-              flexDirection: "column",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 4,
-              cursor: "pointer",
-              fontWeight: 700,
-              fontSize: 12.5,
-              color: "var(--ink)",
-            }}
-          >
-            <span style={{ fontSize: 18 }} aria-hidden="true">+</span>
-            <span>{dotBusy ? "변환 중" : "사진 추가"}</span>
-          </button>
+    <div className="card" aria-label="도감 및 도움말">
+      <h2 className="card-h">도감 및 도움말</h2>
+      <div className="room-guide-links">
+        <a className="btn" href="../../guide/catalog.html">
+          <span>품목별 가이드 · 입체 도감 (부품 분해·예외)</span>
+          <span aria-hidden="true">▸</span>
+        </a>
+        <button type="button" className="btn" aria-haspopup="dialog" onClick={() => setSheet("grad")}>
+          <span>졸업식 · 마당 졸업 도우미 ({graduated.length}명)</span>
+          <span aria-hidden="true">▸</span>
+        </button>
+        <button type="button" className="btn" aria-haspopup="dialog" onClick={() => setSheet("help")}>
+          <span>이용 방법</span>
+          <span aria-hidden="true">▸</span>
+        </button>
+      </div>
+      <BottomSheet open={sheet === "help"} title="이용 방법" onClose={() => setSheet(null)}>
+        <ol className="room-help">
+          <li>홈에서 ‘배출 완료’를 눌러 분리배출을 기록해요.</li>
+          <li>기록이 쌓일수록 마을이 자라요.</li>
+          <li>새로 배출한 품목으로 도감이 채워져요.</li>
+          <li>같은 종류를 {GRADUATE_AT}개 버리면 도우미가 졸업해 마당에서 쉬어요.</li>
+        </ol>
+      </BottomSheet>
+      <BottomSheet open={sheet === "grad"} title="졸업식 · 마당 졸업 도우미" onClose={() => setSheet(null)}>
+        <div className="room-help">
+          <strong>같은 종류를 {GRADUATE_AT}개 버리면 졸업해요.</strong>
+          <p>예: 투명 페트병을 {GRADUATE_AT}개 배출하면 페트 도우미가 졸업해요.</p>
+          {progress.length === 0 ? (
+            <p>홈에서 ‘배출 완료’를 누르면 여기서 종류별 기록을 볼 수 있어요.</p>
+          ) : (
+            <dl aria-label="종류별 졸업 진행도">
+              {progress.map(({ category, count }) => (
+                <div key={category}>
+                  <dt>{CATS[category].name}</dt>
+                  <dd>{Math.min(count, GRADUATE_AT)}/{GRADUATE_AT}</dd>
+                </div>
+              ))}
+            </dl>
+          )}
+          <strong>마당에서 쉬는 졸업 도우미 ({graduated.length}명)</strong>
+          <p>{graduated.length === 0
+            ? "아직 졸업한 도우미가 없어요."
+            : graduated.map(({ category }) => `${category === "pet" ? "페트" : CATS[category].short} 도우미`).join(", ")}</p>
         </div>
       </BottomSheet>
-
-      {/* 졸업식 · 마당에서 쉬는 졸업 도우미 통합 모달 */}
-      <BottomSheet
-        open={guideSheet === "grad"}
-        title="졸업식 · 마당 졸업 도우미"
-        onClose={() => setGuideSheet(null)}
-      >
-        <div style={{ display: "grid", gap: 14 }}>
-          <div>
-            <b style={{ display: "block", marginBottom: 6 }}>졸업식</b>
-            {mastered.length === 0 ? (
-              <p className="sub-text" style={{ margin: 0 }}>
-                아직 졸업 준비를 마친 통 친구가 없어요. 도움 없이 여러 날 맞히면 졸업식을 열 수 있어요.
-              </p>
-            ) : (
-              mastered.map((c) => (
-                <div key={c} className="row nowrap" style={{ minHeight: 44, marginBottom: 6 }}>
-                  <div className="sp">
-                    <b>{CATS[c].name}</b>
-                    <div className="tiny">혼자서도 잘해요. 졸업을 확정할까요?</div>
-                  </div>
-                  <button type="button" className="btn pri" onClick={() => void confirmGrad(c)}>졸업 확정하기</button>
-                </div>
-              ))
-            )}
-          </div>
-          <div style={{ borderTop: "1px dashed var(--line)", paddingTop: 12 }}>
-            <b style={{ display: "block", marginBottom: 6 }}>마당에서 쉬는 졸업 도우미 ({graduated.length})</b>
-            {graduated.length === 0 ? (
-              <p className="sub-text" style={{ margin: 0 }}>졸업한 친구가 생기면 마당에서 쉬어요.</p>
-            ) : (
-              graduated.map((c) => (
-                <div key={c} className="row nowrap" style={{ minHeight: 44, marginBottom: 6 }}>
-                  <div className="sp">
-                    <b>{CATS[c].name}</b>
-                    <div className="tiny">마당에서 쉬는 중</div>
-                  </div>
-                  <button type="button" className="btn" onClick={() => void resume(c)}>다시 연습하기</button>
-                </div>
-              ))
-            )}
-          </div>
-        </div>
-      </BottomSheet>
-    </>
+    </div>
   );
 };
 
@@ -349,7 +188,8 @@ const RoomSection: React.FC<{ aw: AwSummary }> = ({ aw }) => {
               return (
                 <div key={b.category} style={{ display: "grid", gap: 3 }}>
                   <div className="row nowrap" style={{ fontSize: 12.5 }}>
-                    <span className="sp">
+                    <span className="sp eco-cat-label">
+                      <CategoryIcon category={b.category} />
                       {catName(b.category)} ({b.count}건)
                     </span>
                     <b>-{b.co2SavedG} g CO₂</b>
@@ -375,22 +215,7 @@ const RoomSection: React.FC<{ aw: AwSummary }> = ({ aw }) => {
         <p className="tiny" style={{ marginTop: 8, marginBottom: 0 }}>{eco.sourceNote}</p>
       </div>
 
-      <div className="card" aria-label="도감 및 도움말">
-        <h2 className="card-h">
-          <span>도감 및 도움말</span>
-        </h2>
-        <div className="room-guide-links">
-          <a
-            className="btn"
-            style={{ justifyContent: "space-between", width: "100%", minHeight: 46 }}
-            href="../../guide/catalog.html"
-          >
-            <span>품목별 가이드 · 입체 도감 (부품 분해·예외)</span>
-            <span aria-hidden="true">▸</span>
-          </a>
-          {ENABLE_LEGACY_EXTRAS && <LegacyExtras />}
-        </div>
-      </div>
+      <HelpPanel aw={aw} />
     </>
   );
 };

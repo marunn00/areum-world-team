@@ -1,0 +1,53 @@
+.room-guide-links > .btn {
+  justify-content: space-between;
+  min-width: 0;
+  text-align: left;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.room-help {
+  --help-gap: 0.75rem;
+  display: grid;
+  gap: var(--help-gap);
+  margin: 0;
+  line-height: 1.6;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+.room-help p,
+.room-help dl,
+.room-help dd {
+  margin: 0;
+}
+
+.room-help dl > div {
+  display: flex;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--line);
+  padding-block: calc(var(--help-gap) / 3);
+}
+
+.room-help dd {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+}
+
+.eco-cat-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.eco-cat-icon {
+  display: inline-block;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+}
+.eco-cat-icon svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+}

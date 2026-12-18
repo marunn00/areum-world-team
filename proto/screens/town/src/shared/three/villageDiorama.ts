@@ -1231,7 +1231,7 @@ export function buildRadiantVillageDiorama(initialStage: 1 | 2 | 3 | 4 | 5 = 1):
   binBuddy.group.userData.isBinBuddy = true;
   root.add(binBuddy.group);
 
-  // 3D 축하 수거함 방문객 (픽셀 게임 pet.visitor 100% parity!)
+  // 3D 축하 수거함 방문객 
   const binVisitor = createBinVisitor3D();
   root.add(binVisitor.group);
   let visitorTimer = 0;
@@ -1506,14 +1506,17 @@ export function buildRadiantVillageDiorama(initialStage: 1 | 2 | 3 | 4 | 5 = 1):
     }
 
     // Gentle tree breeze
+    // 바람 세기가 천천히 일렁이는 돌풍 계수 (0.55~1.45)
+    const gust = 1 + 0.45 * Math.sin(elapsed * 0.37) * Math.sin(elapsed * 0.11 + 1.3);
     for (let i = 0; i < swayTrees.length; i++) {
-      swayTrees[i].rotation.z = Math.sin(elapsed * 1.4 + i * 0.9) * 0.032;
+      swayTrees[i].rotation.z = Math.sin(elapsed * 1.4 + i * 0.9) * 0.032 * gust;
+      swayTrees[i].rotation.x = Math.sin(elapsed * 0.9 + i * 1.7) * 0.012 * gust;
     }
 
     // Clouds bob and drift softly
     for (let i = 0; i < clouds.length; i++) {
       const cl = clouds[i];
-      cl.mesh.position.x = cl.baseX + Math.sin(elapsed * cl.speed + i * 2) * 0.55;
+      cl.mesh.position.x = cl.baseX + Math.sin(elapsed * cl.speed * 0.6 + i * 2) * 1.5;
       cl.mesh.position.y += Math.sin(elapsed * 0.9 + i) * 0.0008;
     }
 
