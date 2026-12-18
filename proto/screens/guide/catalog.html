@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>품목별 입체 도감 · 가이드</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="guide.css">
+  <script type="importmap">
+    { "imports": {
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+    } }
+  </script>
+</head>
+<body>
+<div class="app">
+  <header class="top"><a class="back" href="index.html" aria-label="가이드로"><span class="ico" data-ico="back" data-scale="3"></span></a><h1>품목별 입체 도감</h1></header>
+  <main class="screen">
+    <div class="card pbox opened" id="opened" aria-live="polite" hidden></div>
+    <div>
+      <p class="caption">품목 고르기 <span class="demo-tag">시연용 예시</span></p>
+      <nav class="chips" id="chips" aria-label="품목"></nav>
+    </div>
+    <div class="style-switch" role="group" aria-label="3D 스타일">
+      <button class="chipbtn" type="button" data-style="real">실사</button>
+      <button class="chipbtn" type="button" data-style="toon">툰</button>
+    </div>
+    <p class="g-summary" id="summary"></p>
+    <div class="viewer-wrap pbox"><div id="stage"></div></div>
+    <ul class="parts" id="parts"></ul>
+    <div class="card pbox" id="info" aria-live="polite"></div>
+    <a class="btn-big" id="to-practice" href="practice.html">이 품목 분리 연습하기</a>
+    <a class="linkbtn" href="../home/">사진으로 판별하기</a>
+  </main>
+  <nav class="tabbar" aria-label="메뉴">
+    <a href="../home/"><span class="ico" data-ico="cam"></span>판별</a>
+    <a href="index.html" class="on" aria-current="page"><span class="ico" data-ico="book"></span>가이드</a>
+    <a href="../town/"><span class="ico" data-ico="house"></span>우리 동네</a>
+    <a href="../settings/"><span class="ico" data-ico="person"></span>내 정보</a>
+  </nav>
+</div>
+  <script type="module" src="catalog.js"></script>
+</body>
+</html>
