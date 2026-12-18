@@ -2,7 +2,7 @@
 // 규칙은 bin-guide.js, 품목은 examples.js. ?i=품목번호&part=부품id 로 바로 열 수 있다.
 import { EXAMPLES } from './examples.js';
 import { binGuide } from './bin-guide.js';
-import { openItem, itemUrl, openedNote } from './handoff.js';
+import { openItem, itemUrl, openedNote, quickGuide, quickCardHTML } from './handoff.js';
 import { paintSprites, sayHTML, tagHTML, binSvg, tagColors } from './sprites.js';
 import { REGIONS } from './rules-data.js';
 import { findZone, createGuideRegion } from './regions.js';
@@ -96,13 +96,32 @@ function render() {
 }
 
 $('chips').innerHTML = EXAMPLES.map((e, i) => `<button class="chipbtn" type="button" data-i="${i}">${esc(e.item)}</button>`).join('');
-$('chips').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) { index = Number(b.dataset.i); partId = null; render(); } });
+$('chips').addEventListener('click', (e) => { const b = e.target.closest('[data-i]'); if (b) { index = Number(b.dataset.i); partId = null; showItem(); render(); } });
 $('parts').addEventListener('click', (e) => { const b = e.target.closest('[data-part]'); if (b) { partId = b.dataset.part || null; render(); } });
 
 // 홈에서 판별·검색한 품목이 있으면 그 품목부터 (G3, PRD 6장)
 const opened = openItem(new URLSearchParams(location.search), EXAMPLES);
 index = opened.index;
 partId = opened.part;
-$('opened').innerHTML = openedNote(opened, EXAMPLES[index].item, esc);
-$('opened').hidden = !$('opened').innerHTML;
-render();
+// 가이드에 없는 품목: "없어요"로 끝내지 않고, 홈이 넘긴 수거통·버리는 법·주의점으로 간단 카드를 보여 준다.
+// 품목 칩을 누르면 그 품목의 원래 화면으로 바뀐다.
+const itemOnly = () => document.querySelectorAll('[data-item-only]');
+function showItem() {
+  itemOnly().forEach((el) => { el.hidden = false; });
+  $('opened').innerHTML = opened.missing ? (opened.fromHome ? '<a class="linkbtn" href="../home/">홈으로 돌아가기</a>' : '') : openedNote(opened, EXAMPLES[index].item, esc);
+  $('opened').classList.remove('quick-card');
+  $('opened').hidden = !$('opened').innerHTML;
+  $('chips-cap').firstChild.textContent = '품목 고르기 ';
+}
+if (opened.missing) {
+  itemOnly().forEach((el) => { el.hidden = true; });
+  $('opened').innerHTML = quickCardHTML(quickGuide(opened), opened, esc);
+  $('opened').classList.add('quick-card');
+  $('opened').hidden = false;
+  $('chips-cap').firstChild.textContent = '가이드 품목 보기 ';
+  paintSprites($('opened'));
+} else {
+  $('opened').innerHTML = openedNote(opened, EXAMPLES[index].item, esc);
+  $('opened').hidden = !$('opened').innerHTML;
+  render();
+}
