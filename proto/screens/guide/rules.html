@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>공식 규칙과 기준일 · 가이드</title>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="guide.css">
+</head>
+<body>
+<div class="app">
+  <header class="top"><a class="back" href="index.html" aria-label="가이드로"><span class="ico" data-ico="back" data-scale="3"></span></a><h1>공식 규칙과 기준일</h1></header>
+  <main class="screen">
+    <p class="note" role="note"><b>서울 구청 안내 기준</b> 2026년 12월 17일에 각 구청 누리집에서 확인한 요일·시간이에요. 아파트·큰 건물은 단지 일정이 따로 있을 수 있어요. 종로·구로처럼 같은 동 안에서도 요일이 갈리는 구는 요일 구역으로 골라요.</p>
+
+    <section class="card pbox" aria-labelledby="h-base">
+      <h2 class="sec" id="h-base">기준 지역</h2>
+      <div id="base-home"></div>
+      <div id="base-pick">
+        <label class="field"><span>지역</span><select id="base-region"></select></label>
+        <label class="field" id="base-zone-wrap"><span>관리구역</span><select id="base-zone"></select></label>
+      </div>
+    </section>
+
+    <section class="card pbox" id="week-box" aria-labelledby="h-week" hidden>
+      <h2 class="sec" id="h-week">주간 배출 일정</h2>
+      <div class="week-wrap" id="week"></div>
+      <p class="caption">초록 네모가 있는 날 저녁에 내놓아요. 장소와 예외는 아래에서 확인해요.</p>
+    </section>
+
+    <p class="note" id="nodata" role="status" hidden></p>
+    <div id="rules" class="rules"></div>
+
+    <section class="card pbox" aria-labelledby="h-src" id="src-box">
+      <h2 class="sec" id="h-src">출처와 확인일</h2>
+      <dl class="src" id="sources"></dl>
+    </section>
+
+    <div class="row">
+      <a class="linkbtn" href="disposal.html">배출 방법 보기</a>
+      <a class="linkbtn" href="index.html">가이드 처음으로</a>
+    </div>
+  </main>
+  <nav class="tabbar" aria-label="메뉴">
+    <a href="../home/"><span class="ico" data-ico="cam"></span>판별</a>
+    <a href="index.html" class="on" aria-current="page"><span class="ico" data-ico="book"></span>가이드</a>
+    <a href="../town/"><span class="ico" data-ico="house"></span>우리 동네</a>
+    <a href="../settings/"><span class="ico" data-ico="person"></span>내 정보</a>
+  </nav>
+</div>
+  <script type="module" src="rules.js"></script>
+</body>
+</html>
