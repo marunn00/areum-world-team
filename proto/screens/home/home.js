@@ -7,6 +7,7 @@ import { logo, icon, bin, item, cloud, step, part, recycleMark, thumb } from './
 import { DETAILS, CAT_STEPS } from './details.js';
 import { dotItem, drawCrop } from './dots.js';
 import { openCamera, stopStream, grabFrame, readPhoto, cameraProblem } from './camera.js';
+import { startAlarm } from '../settings/alarm.js'; // 설정 S2 배출 알림: 홈이 열려 있을 때도 정한 시각에 알린다
 
 const app = document.getElementById('app');
 const sheetEl = document.getElementById('sheet');
@@ -670,3 +671,4 @@ opened = true;
 if (start === 'home') intro();
 // 배출 시간이 바뀌면 신호등도 바뀐다
 setInterval(() => { if (screen === 'home' && sheetEl.hidden) { const old = $('#signal > .signal'); if (old && document.activeElement !== old) old.outerHTML = signalHTML(); } }, 60000);
+startAlarm();
