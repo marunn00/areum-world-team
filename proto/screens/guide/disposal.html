@@ -13,43 +13,43 @@
   <main class="screen">
     <div class="card pbox opened" id="opened" aria-live="polite" hidden></div>
     <div>
-      <p class="caption">품목 고르기 <span class="demo-tag">시연용 예시</span></p>
+      <p class="caption" id="chips-cap">품목 고르기 <span class="demo-tag">시연용 예시</span></p>
       <nav class="chips" id="chips" aria-label="품목"></nav>
     </div>
-    <div>
+    <div data-item-only>
       <p class="caption">부품 고르기</p>
       <div class="chips" id="parts" role="group" aria-label="부품"></div>
     </div>
 
     <!-- 결론 카드: 어디에(수거통) + 언제(우리 동네 규칙) 를 한 번에 -->
-    <section class="answer pbox" aria-labelledby="answer-h">
+    <section class="answer pbox" aria-labelledby="answer-h" data-item-only>
       <h2 class="answer-h" id="answer-h"></h2>
       <p class="answer-today" id="answer-today"></p>
       <ul class="answer-bins" id="bins"></ul>
       <p class="answer-region" id="answer-region"></p>
     </section>
 
-    <section class="card pbox" aria-labelledby="h-steps">
+    <section class="card pbox" aria-labelledby="h-steps" data-item-only>
       <h2 class="sec" id="h-steps">분리 순서</h2>
       <ol class="steps" id="steps"></ol>
     </section>
 
-    <section class="card pbox" aria-labelledby="h-caution">
+    <section class="card pbox" aria-labelledby="h-caution" data-item-only>
       <h2 class="sec" id="h-caution">주의할 점</h2>
       <div id="cautions"></div>
     </section>
 
-    <a class="btn-big" id="to-practice" href="practice.html">이 품목 분리 연습하기</a>
-    <div class="row">
+    <a class="btn-big" id="to-practice" href="practice.html" data-item-only>이 품목 분리 연습하기</a>
+    <div class="row" data-item-only>
       <a class="linkbtn" id="to-book" href="catalog.html">입체 도감</a>
       <a class="linkbtn" href="rules.html">우리 동네 배출 규칙</a>
     </div>
   </main>
   <nav class="tabbar" aria-label="메뉴">
-    <a href="../home/"><span class="ico" data-ico="cam"></span>판별</a>
+    <a href="../home/"><span class="ico" data-ico="cam"></span>홈</a>
     <a href="index.html" class="on" aria-current="page"><span class="ico" data-ico="book"></span>가이드</a>
-    <a href="../town/"><span class="ico" data-ico="house"></span>우리 동네</a>
-    <a href="../settings/"><span class="ico" data-ico="person"></span>내 정보</a>
+    <a href="../town/dist/"><span class="ico" data-ico="house"></span>우리 동네</a>
+    <a href="../settings/"><span class="ico" data-ico="gear"></span>설정</a>
   </nav>
 </div>
   <script type="module" src="disposal.js"></script>
