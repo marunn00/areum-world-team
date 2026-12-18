@@ -5,7 +5,7 @@ import { askServer, NoServer } from './detect.js';
 import { createRecords, newSession, correct, undoCorrect, needsCheck, confirmItem, rateGood, recordTitle, recordDate } from './records.js';
 import { logo, icon, bin, item, cloud, step, part, recycleMark, thumb } from './sprites.js';
 import { DETAILS, CAT_STEPS } from './details.js';
-import { drawDots, dotItem } from './dots.js';
+import { dotItem, drawCrop } from './dots.js';
 import { openCamera, stopStream, grabFrame, readPhoto, cameraProblem } from './camera.js';
 
 const app = document.getElementById('app');
@@ -245,37 +245,51 @@ async function scan(next) {
   }
   else { failure = found ? 'none' : 'error'; go('fail', { replace: true }); }
 }
-// 기다리는 동안: 사진이 굵은 도트로 바뀌었다가 다시 선명해지고, 통 친구가 말을 건다
-const LINES = ['어떤 물건일까?', '재질도 살펴볼게', '꼼꼼히 보는 중이야', '조금만 더 기다려 줘'];
+// 기다리는 동안: 사진에 스캔줄이 지나가고 아래 도감 칸은 비어 있다
 async function playScan(turn) {
-  const stage = $('.scan'), img = $('img', stage), canvas = $('canvas', stage);
-  const playing = () => turn === scanTurn && !stage.classList.contains('found');
+  document.querySelectorAll('.fly').forEach((f) => f.remove());
+  const stage = $('.scan'), img = $('img', stage);
   await img.decode().catch(() => {});
-  for (let i = 0; playing(); i++) {
-    $('.say', stage).textContent = LINES[Math.min(LINES.length - 1, Math.floor(i / 7))];
-    const n = [0, 96, 64, 48, 32, 24, 32, 48, 64, 96][i % 10];
-    canvas.hidden = calm || !n || !img.naturalWidth;
-    if (!canvas.hidden) drawDots(canvas, img, n);
-    await wait(n ? 380 : 600);
-  }
+  const lines = ['쓰레기를 찾는 중…', '재질을 살펴보는 중…', '조금만 기다려 줘'];
+  for (let i = 0; turn === scanTurn && !stage.classList.contains('found'); i++) { $('.dex-say', stage).textContent = lines[Math.min(2, Math.floor(i / 3))]; await wait(1400); }
 }
-// 찾은 순간: 번호 상자가 생기고 물건이 도트 그림으로 튀어나온다. 1초 남짓 보여 주고 결과로 넘어간다
+const DEX = Object.keys(ITEMS);
+// 찾은 물건을 사진 위 상자에서 아래 도감으로 하나씩 모은다. 칸에서 64 → 48 → 32 도트로 바뀐다
 async function showFound(turn, found) {
-  const stage = $('.scan'), img = $('img', stage), yard = $('.yard', stage);
-  stage.classList.add('found'); $('canvas', stage).hidden = true; $('.bin', stage).classList.add('open');
-  yard.classList.toggle('many', found.length > 4);
+  const stage = $('.scan'), img = $('img', stage), list = $('.slots2', stage), seen = new Set(records.list().flatMap((r) => r.items.map((x) => x.name)));
+  stage.classList.add('found');
+  list.innerHTML = found.map((f, k) => `<li class="empty"><span class="cell">?</span><span class="t"><b>???</b><span class="small">&nbsp;</span></span></li>`).join('');
+  found.forEach((f, k) => f.box && $('.frame', stage).insertAdjacentHTML('beforeend', `<span class="spot" style="left:${f.box[0]}%;top:${f.box[1]}%;width:${f.box[2]}%;height:${f.box[3]}%"><span class="num">${k + 1}</span></span>`));
   for (const [k, f] of found.entries()) {
     if (turn !== scanTurn) return;
-    $('.say', stage).textContent = `${k + 1}개 찾았어!`;
-    if (f.box) $('.frame', stage).insertAdjacentHTML('beforeend', `<span class="spot" style="left:${f.box[0]}%;top:${f.box[1]}%;width:${f.box[2]}%;height:${f.box[3]}%"><span class="num">${k + 1}</span></span>`);
-    const toy = document.createElement('span');
-    if (f.box && img.naturalWidth) toy.append(dotItem(img, f.box)); else toy.innerHTML = item(ITEMS[f.key].spr) || bin(ITEMS[f.key].cat);
-    yard.append(toy);
-    toy.style.setProperty('--x', `${yard.offsetWidth / 2 - toy.offsetLeft - toy.offsetWidth / 2}px`); // 통에서 튀어나온다
-    await wait(Math.min(150, 600 / found.length));
+    const it = ITEMS[f.key], row = list.children[k], cell = $('.cell', row), spot = $$spot(k);
+    $('.dex-say', stage).textContent = `${nameOf(f)} 수집!`; $('.count', stage).textContent = `${k + 1}/${found.length}`;
+    spot?.classList.add('on');
+    row.scrollIntoView({ block: 'nearest', behavior: calm ? 'instant' : 'smooth' });
+    const c = document.createElement('canvas'); cell.replaceChildren(c);
+    if (f.box && img.naturalWidth) {
+      drawCrop(c, img, f.box);
+      if (spot && !calm) await flyCrop(c, spot, cell);
+      for (const n of [64, 48]) { drawCrop(c, img, f.box, n); await wait(150); }
+      cell.replaceChildren(dotItem(img, f.box));
+    } else cell.innerHTML = item(it.spr) || bin(it.cat);
+    row.className = 'got';
+    $('.t', row).innerHTML = `<b>${esc(nameOf(f))}</b><span class="small">No.${String(DEX.indexOf(f.key) + 1).padStart(2, '0')} · ${it.bin}</span>`;
+    row.insertAdjacentHTML('beforeend', seen.has(it.name) ? bin(it.cat) : `<span class="new">새로 수집</span>${bin(it.cat)}`);
+    spot?.classList.remove('on');
+    await wait(220);
   }
-  $('.bin', stage).classList.replace('open', 'happy');
-  await wait(800);
+  $('.dex-say', stage).textContent = `${found.length}개 모두 수집했어!`; $('.bin', stage).classList.add('happy');
+  await wait(1000);
+}
+const $$spot = (k) => document.querySelectorAll('.scan .spot')[k];
+function flyCrop(c, from, to) {
+  const a = from.getBoundingClientRect(), b = to.getBoundingClientRect(), el = document.createElement('div');
+  el.className = 'fly crop'; const copy = document.createElement('canvas'); copy.width = copy.height = 96; copy.getContext('2d').drawImage(c, 0, 0); el.append(copy);
+  el.style.cssText = `left:${a.left}px;top:${a.top}px;width:${a.width}px;height:${a.height}px`; document.body.append(el);
+  const N = 8, frames = Array.from({ length: N + 1 }, (_, i) => { const t = i / N; return { transform: `translate(${(b.left - a.left) * t}px, ${(b.top - a.top) * t}px) scale(${1 + (b.width / a.width - 1) * t}, ${1 + (b.height / a.height - 1) * t})`, easing: 'steps(1, end)' }; });
+  el.style.transformOrigin = '0 0';
+  return el.animate(frames, { duration: 380, fill: 'both' }).finished.then(() => el.remove());
 }
 const FAILS = {
   none: ['어떤 물건인지 찾지 못했어요', '밝은 곳에서 물건이 크게 나오게 다시 찍어 주세요.', 'retake', '다시 찍기', 'album', '앨범에서 고르기'],
@@ -369,7 +383,7 @@ const VIEWS = {
   camera: () => `${head('사진 촬영', 'close')}<main class="cam" id="cam">${cameraHTML()}</main>`,
   scan: () => `${head('판별 중', 'close', photo ? '' : '시연용 예시')}<main class="scan">
     <div class="frame pbox">${photoImg()}<canvas hidden></canvas><span class="scanline"></span></div>
-    <div class="garden pbox" aria-hidden="true">${cloud()}${cloud()}<p class="say">${LINES[0]}</p>${bin('carton')}<div class="yard"></div></div></main>`,
+    <section class="dex" aria-hidden="true"><div class="dex-h">${bin('carton')}<b class="dex-say">쓰레기를 찾는 중…</b><span class="count"></span></div><ol class="slots2">${'<li class="empty"><span class="cell">?</span><span class="t"><b>???</b><span class="small">찾는 중</span></span></li>'.repeat(3)}</ol></section></main>`,
   fail() {
     const [title, text, act, label, act2, label2] = FAILS[failure];
     return `${head('판별 결과')}<main class="cam"><div class="notice">

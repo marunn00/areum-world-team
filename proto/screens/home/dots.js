@@ -1,4 +1,4 @@
-// [H1] 사진을 도트로 바꾸기. 판별을 기다리는 동안 사진을 굵은 점으로 보여 주고, 찾은 물건을 32×32 도트 그림으로 만든다.
+// [H1] 사진을 도트로 바꾸기. 찾은 물건을 도감 칸에서 64 → 48 → 32칸 점으로 바꿔 32×32 도트 그림으로 모은다.
 // 도트 변환 방식은 유진님의 recycleapp_project 시제품에서 가져왔다: https://kyj131.github.io/recycleapp_project/
 // 모두 이 기기 안에서 계산하고 사진을 밖으로 보내지 않는다.
 const OL = [43, 43, 58]; // 외곽선 --ol
@@ -59,13 +59,14 @@ function kmeans(px, k){
 }
 const nearestOf = (pal, p) => { let bi = 0, bd = Infinity; pal.forEach((c, i) => { const d = wdist(p, c); if(d < bd){ bd = d; bi = i; } }); return bi; };
 
-// 사진 전체를 가로 n칸의 점으로 칠한다
-export function drawDots(canvas, img, n) {
-  const h = Math.max(1, Math.round((n * img.naturalHeight) / img.naturalWidth));
-  const data = sampleRect(img, 0, 0, img.naturalWidth, img.naturalHeight, n, h);
-  for (let i = 0; i < data.length; i += 4) data.set(boost([data[i], data[i + 1], data[i + 2]]), i);
-  canvas.width = n; canvas.height = h;
-  canvas.getContext('2d').putImageData(new ImageData(data, n, h), 0, 0);
+// 사진의 box 부분(%)을 n칸 점으로 그린다. n이 없으면 선명하게
+export function drawCrop(canvas, img, box, n) {
+  const W = img.naturalWidth, H = img.naturalHeight, bw = (box[2] / 100) * W, bh = (box[3] / 100) * H, s = Math.max(bw, bh) * 1.1;
+  const sx = (box[0] / 100) * W + bw / 2 - s / 2, sy = (box[1] / 100) * H + bh / 2 - s / 2, ctx = canvas.getContext('2d');
+  if (!n) { canvas.width = canvas.height = 96; ctx.fillStyle = '#fffdf7'; ctx.fillRect(0, 0, 96, 96); ctx.drawImage(img, sx, sy, s, s, 0, 0, 96, 96); return; }
+  const d = sampleRect(img, sx, sy, s, s, n, n);
+  for (let i = 0; i < d.length; i += 4) d.set(boost([d[i], d[i + 1], d[i + 2]]), i);
+  canvas.width = canvas.height = n; ctx.putImageData(new ImageData(d, n, n), 0, 0);
 }
 // 사진 속 물건 하나를 배경 없는 도트 그림으로 만든다. box는 [왼쪽, 위, 너비, 높이] %
 export function dotItem(img, box) {
