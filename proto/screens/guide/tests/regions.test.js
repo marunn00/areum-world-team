@@ -156,3 +156,13 @@ test('"해 진 뒤" 규칙에는 서울 기준 참고 시각이 예외에 붙는
   assert.ok(sunset.length > 0);
   for (const r of sunset) assert.ok(r.exceptions.some((e) => e.includes('겨울 오후 5시쯤') && e.includes('여름 저녁 8시쯤')), r.time);
 });
+
+test('서초구 재활용·투명 페트병·비닐은 동별 요일 (region-compare 수정본)', () => {
+  const rule = (id, kind) => zoneOf(id).rules[kind];
+  assert.equal(rule('seocho:방배본동', 'recycle').days, '일·화'); // 화·목·일 지역
+  assert.equal(rule('seocho:방배본동', 'pet').days, '목');
+  assert.equal(rule('seocho:방배본동', 'vinyl').days, '목');
+  assert.equal(rule('seocho:잠원동', 'recycle').days, '월·수'); // 월·수·금 지역
+  assert.equal(rule('seocho:잠원동', 'pet').days, '금');
+  assert.ok(rule('seocho:잠원동', 'recycle').exceptions.includes('공휴일 전날과 토요일은 배출 금지'));
+});

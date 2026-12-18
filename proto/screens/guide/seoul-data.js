@@ -1,5 +1,6 @@
 // [G4] 서울 25개 자치구의 실제 배출 요일·시간 (구청 누리집 공식 안내를 2026-12-17에 확인해 옮김).
-// - 출처·확인 내용은 ../data-notes/seoul-sources.md 에 구마다 적어 두었다.
+// - 각 구의 source 필드에 공식 안내 링크가 있다.
+// - 서초구 재활용·투명 페트병·비닐 요일은 region-compare/seoul-data.js의 동별 수정본을 옮겼다.
 // - 구청 안내에 나오지 않는 종류는 null로 둔다(화면에 "구청 안내에서 확인하지 못했어요"). 짐작해서 채우지 않는다.
 // - 아파트·연면적 1,000㎡ 이상 건물은 단지·계약 업체 일정이 따로 있어 여기 규칙과 다를 수 있다.
 // - 아직 확인하지 못한 구는 zones: [] (화면에 구청 안내 링크와 함께 "아직 확인 중" 안내).
@@ -68,12 +69,13 @@ const songpa = (gen, rec, petVinyl) => {
   return { recycle: R('내 집 대문 앞', rec, t), pet: pv, vinyl: pv, general: g, food: g };
 };
 
-// ── 서초구: 생활쓰레기·재활용 같은 요일, 음식물은 토요일만 빼고 매일
+// ── 서초구: 재활용은 생활쓰레기 요일 중 이틀, 투명 페트병·비닐은 하루(서초구청 재활용분리배출요령), 음식물은 토요일만 빼고 매일
 const seocho = (days) => {
   const t = '저녁 6시 ~ 다음 날 새벽 1시';
-  const ex = ['큰길가 건물·점포·상가는 밤 10시부터'];
-  const r = R('집 앞 (속이 보이는 투명 봉투에 종류별로)', days, t, ex);
-  return { ...sameRecycle(r), general: R(HOME, days, t, ex),
+  const ex = ['공휴일 전날과 토요일은 배출 금지', '큰길가 건물·점포·상가는 밤 10시부터'];
+  const petVinyl = R('집 앞 (품목별로)', days === TTS ? '목' : '금', t, ex);
+  const other = R('집 앞 (품목별로)', days === TTS ? '일·화' : '월·수', t, ex);
+  return { recycle: other, pet: petVinyl, vinyl: petVinyl, general: R(HOME, days, t, ex),
     food: R('음식물 수거통', SUN_FRI, t, ['토요일·공휴일 전날은 배출 금지']) };
 };
 

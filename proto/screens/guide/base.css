@@ -127,4 +127,5 @@ a.btn-big { text-decoration: none; }
 .tabbar { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); z-index: 20; width: 100%; max-width: 420px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); padding: var(--sp-1) var(--sp-2); background: var(--paper); box-shadow: 0 calc(-1 * var(--px)) 0 var(--ol); }
 .tabbar a { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: var(--sp-1); min-height: 54px; color: var(--sub); text-decoration: none; font: 500 var(--fs-caption)/16px var(--f-ui); }
 .tabbar a.on { color: var(--green-t); font-weight: 700; }
+.tabbar .ico { display: flex; align-items: flex-end; height: 20px; } /* 아이콘 높이(16~20px)가 달라도 이름 줄을 맞춘다 */
 .tabbar a:focus-visible { outline: 3px solid var(--green-t); outline-offset: -3px; }

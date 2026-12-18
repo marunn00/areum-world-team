@@ -1,0 +1,78 @@
+{
+ "sources": {
+  "rule": {
+   "title": "재활용가능자원의 분리수거 등에 관한 지침 [별표 1] 분리수거대상 재활용가능자원의 품목 및 분리배출요령",
+   "provider": "국가법령정보센터",
+   "url": "https://www.law.go.kr/flDownload.do?bylClsCd=200201&flSeq=158093009",
+   "checked": "2026-12-15"
+  },
+  "pet": {
+   "title": "투명 페트병 분리배출 안내(기후에너지환경부 안내를 인용한 보도)",
+   "provider": "비건뉴스",
+   "url": "https://www.vegannews.co.kr/news/article.html?no=390327",
+   "checked": "2026-12-15"
+  },
+  "battery": {
+   "title": "폐형광등·폐건전지 배출방법(서울시 중구청)",
+   "provider": "서울특별시 중구",
+   "url": "https://www.junggu.seoul.kr/content.do?cmsid=14190",
+   "checked": "2026-12-15"
+  }
+ },
+ "questions": [
+  {
+   "id": "q-pet-label",
+   "type": "ox",
+   "prompt": "투명 페트병은 라벨을 떼고 찌그러뜨린 뒤 뚜껑을 닫아 버려요.",
+   "options": ["O", "X"],
+   "answer": "O",
+   "reason": "라벨은 비닐류로 따로 버려요. 뚜껑은 세척 과정에서 몸통과 분리돼서 닫아서 버려도 돼요.",
+   "source": "pet"
+  },
+  {
+   "id": "q-receipt",
+   "type": "bin",
+   "prompt": "마트 영수증은 어디에 버릴까요?",
+   "options": ["paper", "general", "vinyl"],
+   "answer": "general",
+   "reason": "영수증 같은 감열지는 종이류에 넣지 않는 품목이에요. 종량제 봉투로 버려요.",
+   "source": "rule"
+  },
+  {
+   "id": "q-broken-glass",
+   "type": "ox",
+   "prompt": "깨진 유리컵은 캔·유리병 수거함에 넣어요.",
+   "options": ["O", "X"],
+   "answer": "X",
+   "reason": "깨진 유리는 유리병으로 재활용하지 않아요. 신문지에 싸서 종량제 봉투로 버려요.",
+   "source": "rule"
+  },
+  {
+   "id": "q-milk-carton",
+   "type": "bin",
+   "prompt": "다 마신 우유팩은 어디에 버릴까요?",
+   "options": ["paper", "carton", "general"],
+   "answer": "carton",
+   "reason": "종이팩은 일반 종이와 섞지 않고 따로 모아요. 헹궈서 펼쳐 말린 뒤 버려요.",
+   "source": "rule"
+  },
+  {
+   "id": "q-oily-container",
+   "type": "bin",
+   "prompt": "씻어도 기름이 남는 배달 용기는 어디에 버릴까요?",
+   "options": ["plastic", "general"],
+   "answer": "general",
+   "reason": "플라스틱은 이물질을 없애야 재활용돼요. 씻어도 오염이 남으면 종량제 봉투로 버려요.",
+   "source": "rule"
+  },
+  {
+   "id": "q-battery",
+   "type": "ox",
+   "prompt": "다 쓴 건전지는 종량제 봉투에 넣어도 돼요.",
+   "options": ["O", "X"],
+   "answer": "X",
+   "reason": "폐건전지는 전용 수거함에 넣어요. 우리 동네의 ‘수거함 찾기’에서 가까운 곳을 볼 수 있어요.",
+   "source": "battery"
+  }
+ ]
+}

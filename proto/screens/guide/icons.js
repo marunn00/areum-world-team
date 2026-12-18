@@ -1,10 +1,11 @@
 // 도트 아이콘 (디자인 가이드 7장: 문자 격자 + currentColor).
-// cam·book·house는 앱 index.html의 ICONS와 같은 격자이고, person·back·check·next는 같은 방식으로 새로 그렸다.
+// cam·book·house는 앱 index.html의 ICONS와 같은 격자이고, person·gear·back·check·next는 같은 방식으로 새로 그렸다.
 export const ICONS = {
   cam:    ['...oooo...', 'oooo..oooo', 'o........o', 'o...oo...o', 'o..o..o..o', 'o...oo...o', 'o........o', 'oooooooooo'],
   book:   ['ooo....ooo', 'o..oooo..o', 'o...oo...o', 'o...oo...o', 'o...oo...o', 'o...oo...o', 'o..oooo..o', 'oooo..oooo'],
   house:  ['....oo....', '...oooo...', '..oo..oo..', '.oo....oo.', 'oo......oo', '.o......o.', '.o..oo..o.', '.o..oo..o.', '.oooooooo.'],
   person: ['...oooo...', '..o....o..', '..o....o..', '..o....o..', '...oooo...', '..........', '..oooooo..', '.o......o.', 'oooooooooo'],
+  gear:   ['....oo....', '.oo.oo.oo.', '.oooooooo.', '..oo..oo..', 'ooo....ooo', 'ooo....ooo', '..oo..oo..', '.oooooooo.', '.oo.oo.oo.', '....oo....'],
   back:   ['...oo', '..oo.', '.oo..', 'oo...', '.oo..', '..oo.', '...oo'],
   check:  ['......o', '.....oo', 'o...oo.', 'oo.oo..', '.ooo...', '..o....'],
   next:   ['.o...', '.oo..', '.ooo.', '.oooo', '.ooo.', '.oo..', '.o...'],

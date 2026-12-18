@@ -1,0 +1,19 @@
+/* 지역 비교 화면에만 필요한 배치. 색·서체·공통 부품은 ../base.css와 ../guide.css를 사용한다. */
+.compare-screen .intro { margin: 0; color: var(--sub); }
+.compare-screen .notice { background: var(--amber-l); padding: var(--sp-4); font: 300 var(--fs-small)/20px var(--f-body); }
+.compare-screen .notice p { margin: var(--sp-1) 0; }
+.compare-screen .notice strong { font: 500 var(--fs-head)/22px var(--f-ui); }
+.compare-screen .chooser { padding: var(--sp-4); }
+.compare-screen .fields { display: grid; gap: var(--sp-3); }
+.compare-screen .field { margin: 0; }
+.compare-screen select:focus-visible, .compare-screen a:focus-visible { outline: 3px solid var(--green-t); outline-offset: 3px; }
+.compare-screen #results { display: flex; flex-direction: column; gap: var(--sp-6); padding: var(--px); }
+.compare-screen .region, .compare-screen .unknown { padding: var(--sp-4); }
+.compare-screen .region h3 { margin: 0 0 var(--sp-3); font: 700 var(--fs-button)/24px var(--f-ui); }
+.compare-screen .region .type { display: inline-block; background: var(--green-l); color: var(--green-t); font: 700 var(--fs-caption)/16px var(--f-ui); padding: var(--sp-1) var(--sp-2); margin-bottom: var(--sp-2); }
+.compare-screen .rule { border-top: 3px dotted var(--cream-2); padding: var(--sp-3) 0; }
+.compare-screen .rule h4 { margin: 0 0 var(--sp-1); font: 700 var(--fs-head)/22px var(--f-ui); }
+.compare-screen .rule p { margin: 0; font: 300 var(--fs-small)/20px var(--f-body); }
+.compare-screen .meta { border-top: 3px dotted var(--cream-2); padding-top: var(--sp-3); font: 300 var(--fs-small)/20px var(--f-body); overflow-wrap: anywhere; }
+.compare-screen .meta a { color: var(--green-t); display: inline-flex; align-items: center; min-height: 45px; font-weight: 700; }
+.compare-screen .unknown { font: 300 var(--fs-small)/20px var(--f-body); }
